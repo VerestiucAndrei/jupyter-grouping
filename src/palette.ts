@@ -1,14 +1,18 @@
 export const SLOT_COUNT = 8;
 
-// Index i is slot i + 1. Must match the colors contributed in package.json.
-export const PALETTE_NAMES: readonly string[] = ['Red', 'Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Purple', 'Pink'];
+// Index i is slot i + 1. New groups take the lowest free slot, so consecutive slots must contrast
+// (Green/Teal or Red/Orange side by side are hard to tell apart at tint opacity).
+export const PALETTE_NAMES: readonly string[] = ['Blue', 'Orange', 'Green', 'Purple', 'Yellow', 'Pink', 'Teal', 'Red'];
+// Gutter stripes are SVG images and can't use theme colors, so the hues live here as well as in
+// package.json's contributed tints (a test keeps the two in sync).
+export const PALETTE_HEX: readonly string[] = ['#0090FF', '#F76B15', '#30A46C', '#8E4EC6', '#FFC53D', '#D6409F', '#12A594', '#E5484D'];
 
 export function isSlot(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= SLOT_COUNT;
 }
 
-export function colorId(slot: number, part: 'background' | 'stripe'): string {
-  return `jupyterGrouping.slot${slot}.${part}`;
+export function colorId(slot: number): string {
+  return `jupyterGrouping.slot${slot}.background`;
 }
 
 // FNV-1a plus the murmur3 finalizer: plain FNV barely mixes the last chars of short names

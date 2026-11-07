@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { SLOT_COUNT, PALETTE_NAMES, isSlot, colorId, hashSlot, nextFreeSlot } from '../palette';
+import { SLOT_COUNT, PALETTE_NAMES, PALETTE_HEX, isSlot, colorId, hashSlot, nextFreeSlot } from '../palette';
 
 const names = Array.from({ length: 100 }, (_, i) => `g${i}`);
 
@@ -22,10 +22,11 @@ suite('palette', () => {
     for (const v of [0, 9, 1.5, '1', null, undefined]) assert.ok(!isSlot(v));
   });
   test('package.json contributes every color the painter uses', () => {
-    const ids: string[] = require('../../package.json').contributes.colors.map((c: { id: string }) => c.id);
-    const expected: string[] = [];
-    for (let s = 1; s <= SLOT_COUNT; s++) expected.push(colorId(s, 'background'), colorId(s, 'stripe'));
-    assert.deepStrictEqual([...ids].sort(), expected.sort());
+    const colors: { id: string; defaults: { dark: string } }[] = require('../../package.json').contributes.colors;
+    assert.deepStrictEqual(colors.map(c => c.id), Array.from({ length: SLOT_COUNT }, (_, i) => colorId(i + 1)));
+    // The gutter stripe uses PALETTE_HEX directly, so the tint must be the same hue.
+    colors.forEach((c, i) => assert.ok(c.defaults.dark.startsWith(PALETTE_HEX[i]), c.id));
     assert.strictEqual(PALETTE_NAMES.length, SLOT_COUNT);
+    assert.strictEqual(PALETTE_HEX.length, SLOT_COUNT);
   });
 });

@@ -17,22 +17,12 @@
     "colors": [
       {
         "id": "jupyterGrouping.slot1.background",
-        "description": "Background tint of cells in groups using color 1 (Red).",
+        "description": "Background tint of cells in groups using color 1 (Blue).",
         "defaults": {
-          "dark": "#E5484D24",
-          "light": "#E5484D1A",
-          "highContrast": "#E5484D33",
-          "highContrastLight": "#E5484D1A"
-        }
-      },
-      {
-        "id": "jupyterGrouping.slot1.stripe",
-        "description": "Left stripe of cells in groups using color 1 (Red).",
-        "defaults": {
-          "dark": "#E5484D",
-          "light": "#E5484D",
-          "highContrast": "#E5484D",
-          "highContrastLight": "#E5484D"
+          "dark": "#0090FF24",
+          "light": "#0090FF1A",
+          "highContrast": "#0090FF33",
+          "highContrastLight": "#0090FF1A"
         }
       },
       {
@@ -46,38 +36,8 @@
         }
       },
       {
-        "id": "jupyterGrouping.slot2.stripe",
-        "description": "Left stripe of cells in groups using color 2 (Orange).",
-        "defaults": {
-          "dark": "#F76B15",
-          "light": "#F76B15",
-          "highContrast": "#F76B15",
-          "highContrastLight": "#F76B15"
-        }
-      },
-      {
         "id": "jupyterGrouping.slot3.background",
-        "description": "Background tint of cells in groups using color 3 (Yellow).",
-        "defaults": {
-          "dark": "#FFC53D24",
-          "light": "#FFC53D1A",
-          "highContrast": "#FFC53D33",
-          "highContrastLight": "#FFC53D1A"
-        }
-      },
-      {
-        "id": "jupyterGrouping.slot3.stripe",
-        "description": "Left stripe of cells in groups using color 3 (Yellow).",
-        "defaults": {
-          "dark": "#FFC53D",
-          "light": "#FFC53D",
-          "highContrast": "#FFC53D",
-          "highContrastLight": "#FFC53D"
-        }
-      },
-      {
-        "id": "jupyterGrouping.slot4.background",
-        "description": "Background tint of cells in groups using color 4 (Green).",
+        "description": "Background tint of cells in groups using color 3 (Green).",
         "defaults": {
           "dark": "#30A46C24",
           "light": "#30A46C1A",
@@ -86,58 +46,8 @@
         }
       },
       {
-        "id": "jupyterGrouping.slot4.stripe",
-        "description": "Left stripe of cells in groups using color 4 (Green).",
-        "defaults": {
-          "dark": "#30A46C",
-          "light": "#30A46C",
-          "highContrast": "#30A46C",
-          "highContrastLight": "#30A46C"
-        }
-      },
-      {
-        "id": "jupyterGrouping.slot5.background",
-        "description": "Background tint of cells in groups using color 5 (Teal).",
-        "defaults": {
-          "dark": "#12A59424",
-          "light": "#12A5941A",
-          "highContrast": "#12A59433",
-          "highContrastLight": "#12A5941A"
-        }
-      },
-      {
-        "id": "jupyterGrouping.slot5.stripe",
-        "description": "Left stripe of cells in groups using color 5 (Teal).",
-        "defaults": {
-          "dark": "#12A594",
-          "light": "#12A594",
-          "highContrast": "#12A594",
-          "highContrastLight": "#12A594"
-        }
-      },
-      {
-        "id": "jupyterGrouping.slot6.background",
-        "description": "Background tint of cells in groups using color 6 (Blue).",
-        "defaults": {
-          "dark": "#0090FF24",
-          "light": "#0090FF1A",
-          "highContrast": "#0090FF33",
-          "highContrastLight": "#0090FF1A"
-        }
-      },
-      {
-        "id": "jupyterGrouping.slot6.stripe",
-        "description": "Left stripe of cells in groups using color 6 (Blue).",
-        "defaults": {
-          "dark": "#0090FF",
-          "light": "#0090FF",
-          "highContrast": "#0090FF",
-          "highContrastLight": "#0090FF"
-        }
-      },
-      {
-        "id": "jupyterGrouping.slot7.background",
-        "description": "Background tint of cells in groups using color 7 (Purple).",
+        "id": "jupyterGrouping.slot4.background",
+        "description": "Background tint of cells in groups using color 4 (Purple).",
         "defaults": {
           "dark": "#8E4EC624",
           "light": "#8E4EC61A",
@@ -146,18 +56,18 @@
         }
       },
       {
-        "id": "jupyterGrouping.slot7.stripe",
-        "description": "Left stripe of cells in groups using color 7 (Purple).",
+        "id": "jupyterGrouping.slot5.background",
+        "description": "Background tint of cells in groups using color 5 (Yellow).",
         "defaults": {
-          "dark": "#8E4EC6",
-          "light": "#8E4EC6",
-          "highContrast": "#8E4EC6",
-          "highContrastLight": "#8E4EC6"
+          "dark": "#FFC53D24",
+          "light": "#FFC53D1A",
+          "highContrast": "#FFC53D33",
+          "highContrastLight": "#FFC53D1A"
         }
       },
       {
-        "id": "jupyterGrouping.slot8.background",
-        "description": "Background tint of cells in groups using color 8 (Pink).",
+        "id": "jupyterGrouping.slot6.background",
+        "description": "Background tint of cells in groups using color 6 (Pink).",
         "defaults": {
           "dark": "#D6409F24",
           "light": "#D6409F1A",
@@ -166,13 +76,23 @@
         }
       },
       {
-        "id": "jupyterGrouping.slot8.stripe",
-        "description": "Left stripe of cells in groups using color 8 (Pink).",
+        "id": "jupyterGrouping.slot7.background",
+        "description": "Background tint of cells in groups using color 7 (Teal).",
         "defaults": {
-          "dark": "#D6409F",
-          "light": "#D6409F",
-          "highContrast": "#D6409F",
-          "highContrastLight": "#D6409F"
+          "dark": "#12A59424",
+          "light": "#12A5941A",
+          "highContrast": "#12A59433",
+          "highContrastLight": "#12A5941A"
+        }
+      },
+      {
+        "id": "jupyterGrouping.slot8.background",
+        "description": "Background tint of cells in groups using color 8 (Red).",
+        "defaults": {
+          "dark": "#E5484D24",
+          "light": "#E5484D1A",
+          "highContrast": "#E5484D33",
+          "highContrastLight": "#E5484D1A"
         }
       }
     ]

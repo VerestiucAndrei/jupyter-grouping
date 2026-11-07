@@ -14,6 +14,55 @@
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "commands": [
+      {
+        "command": "jupyterGrouping.assignGroup",
+        "title": "Assign to Group…",
+        "category": "Jupyter Grouping"
+      },
+      {
+        "command": "jupyterGrouping.removeFromGroup",
+        "title": "Remove from Group",
+        "category": "Jupyter Grouping"
+      },
+      {
+        "command": "jupyterGrouping.renameGroup",
+        "title": "Rename Group…",
+        "category": "Jupyter Grouping"
+      },
+      {
+        "command": "jupyterGrouping.setGroupColor",
+        "title": "Set Group Color…",
+        "category": "Jupyter Grouping"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "jupyterGrouping.assignGroup",
+          "when": "notebookType == jupyter-notebook"
+        },
+        {
+          "command": "jupyterGrouping.removeFromGroup",
+          "when": "notebookType == jupyter-notebook"
+        },
+        {
+          "command": "jupyterGrouping.renameGroup",
+          "when": "notebookType == jupyter-notebook"
+        },
+        {
+          "command": "jupyterGrouping.setGroupColor",
+          "when": "notebookType == jupyter-notebook"
+        }
+      ],
+      "notebook/cell/title": [
+        {
+          "command": "jupyterGrouping.assignGroup",
+          "when": "notebookType == jupyter-notebook",
+          "group": "jupyterGrouping@1"
+        }
+      ]
+    },
     "colors": [
       {
         "id": "jupyterGrouping.slot1.background",

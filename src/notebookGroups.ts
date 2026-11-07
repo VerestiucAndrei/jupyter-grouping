@@ -28,9 +28,13 @@ export function listGroups(notebook: vscode.NotebookDocument): string[] {
   return [...groupsAfter(notebook, new Map())];
 }
 
+export function slotForGroup(notebook: vscode.NotebookDocument, group: string): number {
+  return slotIn(getColorMap(notebook), group) ?? hashSlot(group);
+}
+
 export function slotForCell(cell: vscode.NotebookCell): number | undefined {
   const group = getCellGroup(cell);
-  return group === undefined ? undefined : slotIn(getColorMap(cell.notebook), group) ?? hashSlot(group);
+  return group === undefined ? undefined : slotForGroup(cell.notebook, group);
 }
 
 export function assignGroup(cells: readonly vscode.NotebookCell[], group: string | undefined): Thenable<boolean> {

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import { PRESETS, colorName } from './palette';
+import { PRESETS, colorName, parseColor, themed } from './palette';
+import { swatch } from './icons';
 import { validateGroupName } from './tags';
 import {
   NOTEBOOK_TYPE,
@@ -100,15 +101,57 @@ export async function renameFlow(nb: vscode.NotebookDocument, group: string): Pr
   if (to !== undefined) report(await renameGroup(nb, group, to));
 }
 
-export async function colorFlow(nb: vscode.NotebookDocument, group: string): Promise<void> {
+type ColorItem = vscode.QuickPickItem & { color?: string };
+
+function swatchIcon(hex: string): { light: vscode.Uri; dark: vscode.Uri } {
+  const { light, dark } = themed(hex);
+  return { light: swatch(light), dark: swatch(dark) };
+}
+
+// Items for the color QuickPick: a live swatch for a typed hex, the presets, and the current color if custom.
+export function colorPickItems(current: string, typed: string): ColorItem[] {
+  const items: ColorItem[] = [];
+  const custom = parseColor(typed.trim());
+  if (custom !== undefined) {
+    items.push({ label: custom, description: 'custom', color: custom, alwaysShow: true, iconPath: swatchIcon(custom) });
+  }
+  items.push({ label: 'Presets', kind: vscode.QuickPickItemKind.Separator });
+  for (const p of PRESETS) {
+    items.push({
+      label: p.name,
+      description: p.light === current ? 'current' : undefined,
+      color: p.light,
+      iconPath: swatchIcon(p.light),
+    });
+  }
+  if (!PRESETS.some(p => p.light === current)) {
+    items.push(
+      { label: 'Custom', kind: vscode.QuickPickItemKind.Separator },
+      { label: current, description: 'current', color: current, iconPath: swatchIcon(current) },
+    );
+  }
+  return items;
+}
+
+export function colorFlow(nb: vscode.NotebookDocument, group: string): Promise<void> {
   const current = colorForGroup(nb, group);
-  const items = PRESETS.map(p => ({
-    label: p.name,
-    description: p.light === current ? 'current' : undefined,
-    color: p.light,
-  }));
-  const pick = await vscode.window.showQuickPick(items, { placeHolder: `Color for ${group}` });
-  if (pick) report(await setGroupColor(nb, group, pick.color));
+  const qp = vscode.window.createQuickPick<ColorItem>();
+  qp.placeholder = `Color for ${group} — pick a preset or type a hex like #12AB34`;
+  qp.items = colorPickItems(current, '');
+  qp.onDidChangeValue(value => (qp.items = colorPickItems(current, value)));
+  return new Promise(resolve => {
+    qp.onDidAccept(async () => {
+      const color = qp.selectedItems[0]?.color;
+      qp.hide();
+      if (color !== undefined) report(await setGroupColor(nb, group, color));
+      resolve();
+    });
+    qp.onDidHide(() => {
+      qp.dispose();
+      resolve();
+    });
+    qp.show();
+  });
 }
 
 async function cellMenu(arg?: unknown): Promise<void> {

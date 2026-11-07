@@ -58,6 +58,10 @@ suite('commands', () => {
     assert.ok(items.some(i => i.color === '#123456' && i.description === 'current'));
     assert.ok(!colorPickItems('#2A78D6', 'xyz').some(i => i.description === 'custom'));
   });
+  test('colorPickItems ends with More colors', () => {
+    const items = colorPickItems('#2A78D6', '');
+    assert.strictEqual(items[items.length - 1].more, true);
+  });
   test('each menu lists a command at most once', () => {
     // Right-click flattens every notebook/cell/title group, so a second entry shows up as a duplicate there.
     const menus: Record<string, { command: string }[]> = require('../../package.json').contributes.menus;

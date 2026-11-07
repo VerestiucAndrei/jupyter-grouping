@@ -35,6 +35,12 @@
         "command": "jupyterGrouping.setGroupColor",
         "title": "Set Group Color…",
         "category": "Jupyter Grouping"
+      },
+      {
+        "command": "jupyterGrouping.showPicker",
+        "title": "Open Group Colors",
+        "category": "Jupyter Grouping",
+        "icon": "$(symbol-color)"
       }
     ],
     "menus": {
@@ -53,6 +59,10 @@
         },
         {
           "command": "jupyterGrouping.setGroupColor",
+          "when": "notebookType == jupyter-notebook"
+        },
+        {
+          "command": "jupyterGrouping.showPicker",
           "when": "notebookType == jupyter-notebook"
         }
       ],
@@ -83,6 +93,15 @@
           "description": "Show the group name after the first line of the first code cell of each run of a group."
         }
       }
+    },
+    "views": {
+      "explorer": [
+        {
+          "type": "webview",
+          "id": "jupyterGrouping.groups",
+          "name": "Cell Groups"
+        }
+      ]
     }
   },
   "scripts": {

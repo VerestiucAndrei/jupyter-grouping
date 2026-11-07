@@ -17,6 +17,7 @@ export const COMMAND_IDS = {
   remove: 'jupyterGrouping.removeFromGroup',
   rename: 'jupyterGrouping.renameGroup',
   setColor: 'jupyterGrouping.setGroupColor',
+  showPicker: 'jupyterGrouping.showPicker',
 } as const;
 
 export type MenuAction =
@@ -49,7 +50,7 @@ function info(message: string): undefined {
   return undefined;
 }
 
-function report(ok: boolean): void {
+export function report(ok: boolean): void {
   if (!ok) void vscode.window.showErrorMessage('Could not update the notebook.');
 }
 
@@ -101,7 +102,7 @@ export async function renameFlow(nb: vscode.NotebookDocument, group: string): Pr
   if (to !== undefined) report(await renameGroup(nb, group, to));
 }
 
-type ColorItem = vscode.QuickPickItem & { color?: string };
+type ColorItem = vscode.QuickPickItem & { color?: string; more?: true };
 
 function swatchIcon(hex: string): { light: vscode.Uri; dark: vscode.Uri } {
   const { light, dark } = themed(hex);
@@ -124,12 +125,11 @@ export function colorPickItems(current: string, typed: string): ColorItem[] {
       iconPath: swatchIcon(p.light),
     });
   }
+  items.push({ label: 'Custom', kind: vscode.QuickPickItemKind.Separator });
   if (!PRESETS.some(p => p.light === current)) {
-    items.push(
-      { label: 'Custom', kind: vscode.QuickPickItemKind.Separator },
-      { label: current, description: 'current', color: current, iconPath: swatchIcon(current) },
-    );
+    items.push({ label: current, description: 'current', color: current, iconPath: swatchIcon(current) });
   }
+  items.push({ label: '$(symbol-color) More colors…', more: true });
   return items;
 }
 
@@ -141,9 +141,10 @@ export function colorFlow(nb: vscode.NotebookDocument, group: string): Promise<v
   qp.onDidChangeValue(value => (qp.items = colorPickItems(current, value)));
   return new Promise(resolve => {
     qp.onDidAccept(async () => {
-      const color = qp.selectedItems[0]?.color;
+      const item = qp.selectedItems[0];
       qp.hide();
-      if (color !== undefined) report(await setGroupColor(nb, group, color));
+      if (item?.more) void vscode.commands.executeCommand(COMMAND_IDS.showPicker, group);
+      else if (item?.color !== undefined) report(await setGroupColor(nb, group, item.color));
       resolve();
     });
     qp.onDidHide(() => {

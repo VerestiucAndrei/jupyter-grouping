@@ -42,6 +42,18 @@ export function colorForCell(cell: vscode.NotebookCell): string | undefined {
   return group === undefined ? undefined : colorForGroup(cell.notebook, group);
 }
 
+// The name annotation goes on the first code cell of each run of a group. Markdown is skipped both ways:
+// rendered markdown has no editor to annotate, so a group's header cell shouldn't hide its first code cell.
+export function startsRun(cell: vscode.NotebookCell): boolean {
+  const group = getCellGroup(cell);
+  if (group === undefined || cell.kind !== vscode.NotebookCellKind.Code) return false;
+  const cells = cell.notebook.getCells();
+  for (let i = cell.index - 1; i >= 0; i--) {
+    if (cells[i].kind === vscode.NotebookCellKind.Code) return getCellGroup(cells[i]) !== group;
+  }
+  return true;
+}
+
 // Group data is metadata, and cells only move on content changes. Output streaming and execution
 // state fire this event constantly during runs, so listeners filter them out.
 export function affectsGroups(e: vscode.NotebookDocumentChangeEvent): boolean {

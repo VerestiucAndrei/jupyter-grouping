@@ -13,6 +13,7 @@ import {
   renameGroup,
   setGroupColor,
   affectsGroups,
+  startsRun,
 } from '../notebookGroups';
 
 suite('notebookGroups', () => {
@@ -131,5 +132,18 @@ suite('notebookGroups', () => {
     await assignGroup([nb.cellAt(1)], 'a');
     await nb.save();
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).metadata.jupyter_grouping, { colors: { a: '#6250D6' } });
+  });
+});
+
+suite('runs', () => {
+  suiteTeardown(cleanupSamples);
+
+  test('startsRun', async () => {
+    const { nb } = await openSample(
+      {},
+      [['group:a'], ['group:a'], ['group:a'], ['group:b']],
+      ['code', 'markdown', 'code', 'code'],
+    );
+    assert.deepStrictEqual(nb.getCells().map(startsRun), [true, false, false, true]);
   });
 });

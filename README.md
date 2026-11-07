@@ -8,8 +8,8 @@ VS Code doesn't let extensions restyle the notebook itself, so coloring is limit
 
 | Part of a grouped cell | What you see |
 |---|---|
-| Code cell editor | Background tint and a colored stripe in the left margin |
-| Markdown cell while editing | Same tint and stripe |
+| Code cell editor | A colored bar at the left edge, the group name after the first line of each run of the group, and an optional tint (see Appearance) |
+| Markdown cell while editing | Same bar and optional tint |
 | Cell status bar (code cells, markdown while editing) | `● <group name>` label, click for group actions |
 | Rendered markdown, outputs, cell frame | Nothing — VS Code exposes no way to style these |
 
@@ -30,7 +30,7 @@ Also under **Jupyter Grouping:** in the Command Palette, active in Jupyter noteb
 
 - **Remove from Group**
 - **Rename Group…** — renaming onto an existing name merges the two groups.
-- **Set Group Color…** — choose from 8 colors. New groups get the next unused color automatically.
+- **Set Group Color…** — choose a color for a group. New groups get the next unused preset automatically.
 
 Every change is a single undo step.
 
@@ -39,21 +39,23 @@ Every change is a single undo step.
 Everything lives in the `.ipynb`, so it travels with the file:
 
 - Group membership is a standard Jupyter cell tag, `group:<name>`. JupyterLab, nbconvert and papermill keep tags, so other tools preserve groups. A cell tagged this way by hand or by another tool shows up as grouped too.
-- Group colors are in the notebook metadata under `jupyter_grouping.colors` (`{ "<group>": <color 1–8> }`). A group without an entry gets a color derived from its name.
+- Group colors are in the notebook metadata under `jupyter_grouping.colors` (`{ "<group>": "#RRGGBB" }`). A group without an entry gets a preset derived from its name. Files written by earlier versions store numbers 1–8; they still display correctly and are converted to hex on the next change.
 
 Group names can't contain spaces or commas (Jupyter tag rules).
 
-## Custom colors
+## Appearance
 
-The tints are theme colors `jupyterGrouping.slot1.background` … `slot8.background`, so they adapt to light, dark and high-contrast themes and can be overridden in settings:
+Three settings (Settings › Extensions › Jupyter Grouping) control how grouped cells look; changes apply immediately:
 
-```json
-"workbench.colorCustomizations": {
-  "jupyterGrouping.slot1.background": "#0090FF40"
-}
-```
+| Setting | Default | Effect |
+|---|---|---|
+| `jupyterGrouping.show.bar` | on | Colored bar at the left edge of the cell |
+| `jupyterGrouping.show.name` | on | `● name` after the first line of the first code cell of each run of the group |
+| `jupyterGrouping.show.tint` | off | Tint behind the code lines |
 
-The margin stripe uses the fixed palette color and can't be overridden.
+The `● group` label in the cell status bar is always shown, so a group stays visible with all three off.
+
+The 8 preset colors are a categorical palette validated for color-vision deficiencies on VS Code's light and dark editor backgrounds, with a separate step for each. Beyond three groups, colors alone get hard to tell apart for some readers, which is why the name is on by default.
 
 ## Development
 

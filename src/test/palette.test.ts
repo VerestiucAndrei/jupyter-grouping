@@ -33,3 +33,12 @@ suite('palette', () => {
     assert.strictEqual(colorName('#123456'), '#123456');
   });
 });
+
+suite('look settings', () => {
+  test('look settings default to bar and name', () => {
+    const props = require('../../package.json').contributes.configuration.properties;
+    assert.strictEqual(props['jupyterGrouping.show.bar'].default, true);
+    assert.strictEqual(props['jupyterGrouping.show.tint'].default, false);
+    assert.strictEqual(props['jupyterGrouping.show.name'].default, true);
+  });
+});

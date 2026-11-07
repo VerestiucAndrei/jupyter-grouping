@@ -63,6 +63,26 @@
           "group": "inline"
         }
       ]
+    },
+    "configuration": {
+      "title": "Jupyter Grouping",
+      "properties": {
+        "jupyterGrouping.show.bar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a colored bar at the left edge of grouped cells."
+        },
+        "jupyterGrouping.show.tint": {
+          "type": "boolean",
+          "default": false,
+          "description": "Tint the code lines of grouped cells with the group color."
+        },
+        "jupyterGrouping.show.name": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the group name after the first line of the first code cell of each run of a group."
+        }
+      }
     }
   },
   "scripts": {

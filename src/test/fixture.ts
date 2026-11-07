@@ -10,14 +10,14 @@ let counter = 0;
 export async function openSample(
   notebookMeta: object = {},
   cellTags: (string[] | undefined)[] = [undefined, undefined, ['keep-me']],
+  kinds: ('code' | 'markdown')[] = ['code', 'markdown', 'code'],
 ): Promise<{ nb: vscode.NotebookDocument; file: string }> {
   dir ??= fs.mkdtempSync(path.join(os.tmpdir(), 'jupyter-grouping-'));
   const file = path.join(dir, `sample-${counter++}.ipynb`);
-  const sources = [['code', 'a = 1'], ['markdown', '# Title'], ['code', 'b = 2']];
-  const cells = sources.map(([cell_type, source], i) => ({
+  const cells = kinds.map((cell_type, i) => ({
     cell_type,
     id: `c${i}`,
-    source: [source],
+    source: [cell_type === 'code' ? `v${i} = ${i}` : `# Heading ${i}`],
     metadata: cellTags[i] ? { tags: cellTags[i] } : {},
     ...(cell_type === 'code' ? { execution_count: null, outputs: [] } : {}),
   }));

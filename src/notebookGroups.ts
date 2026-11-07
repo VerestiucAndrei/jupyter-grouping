@@ -37,18 +37,27 @@ export function slotForCell(cell: vscode.NotebookCell): number | undefined {
   return group === undefined ? undefined : slotForGroup(cell.notebook, group);
 }
 
+// Group data is metadata, and cells only move on content changes. Output streaming and execution
+// state fire this event constantly during runs, so listeners filter them out.
+export function affectsGroups(e: vscode.NotebookDocumentChangeEvent): boolean {
+  return e.metadata !== undefined || e.contentChanges.length > 0 || e.cellChanges.some(c => c.metadata !== undefined);
+}
+
 export function assignGroup(cells: readonly vscode.NotebookCell[], group: string | undefined): Thenable<boolean> {
   if (cells.length === 0) return Promise.resolve(true);
   const nb = cells[0].notebook;
   const changes = new Map(cells.map(c => [c.index, group]));
   const colors: Record<string, number> = { ...getColorMap(nb) };
   if (group !== undefined && slotIn(colors, group) === undefined) {
-    const used = new Set<number>();
-    for (const g of groupsAfter(nb, changes)) {
-      const slot = g === group ? undefined : slotIn(colors, g);
-      if (slot !== undefined) used.add(slot);
+    if (listGroups(nb).includes(group)) {
+      // Already on screen with its hash color (tagged outside the extension): pin that, don't recolor it.
+      colors[group] = hashSlot(group);
+    } else {
+      // Avoid every color currently shown, including hash colors of unrecorded groups.
+      const used = new Set<number>();
+      for (const g of groupsAfter(nb, changes)) if (g !== group) used.add(slotForGroup(nb, g));
+      colors[group] = nextFreeSlot(used, group);
     }
-    colors[group] = nextFreeSlot(used, group);
   }
   return applyGroups(nb, changes, colors);
 }
@@ -57,8 +66,10 @@ export function renameGroup(notebook: vscode.NotebookDocument, from: string, to:
   if (from === to) return Promise.resolve(true);
   const changes = new Map(notebook.getCells().filter(c => getCellGroup(c) === from).map(c => [c.index, to]));
   const colors: Record<string, number> = { ...getColorMap(notebook) };
-  // Merging into an existing group keeps the target's recorded color.
-  if (slotIn(colors, to) === undefined) colors[to] = slotIn(colors, from) ?? hashSlot(from);
+  // Merging into an existing group keeps the color the target is shown with.
+  if (slotIn(colors, to) === undefined) {
+    colors[to] = listGroups(notebook).includes(to) ? hashSlot(to) : slotForGroup(notebook, from);
+  }
   return applyGroups(notebook, changes, colors);
 }
 

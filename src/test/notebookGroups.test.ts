@@ -1,8 +1,19 @@
 import * as assert from 'assert';
 import * as fs from 'fs';
+import * as vscode from 'vscode';
 import { openSample, cleanupSamples } from './fixture';
 import { hashSlot } from '../palette';
-import { getCellGroup, getColorMap, listGroups, slotForCell, slotForGroup, assignGroup, renameGroup, setGroupColor } from '../notebookGroups';
+import {
+  getCellGroup,
+  getColorMap,
+  listGroups,
+  slotForCell,
+  slotForGroup,
+  assignGroup,
+  renameGroup,
+  setGroupColor,
+  affectsGroups,
+} from '../notebookGroups';
 
 suite('notebookGroups', () => {
   suiteTeardown(cleanupSamples);
@@ -63,11 +74,46 @@ suite('notebookGroups', () => {
     assert.strictEqual(slotForCell(nb.cellAt(0)), hashSlot('external'));
     assert.strictEqual(slotForCell(nb.cellAt(1)), undefined);
   });
+  test('adding cells to an uncolored group keeps its color', async () => {
+    const { nb } = await openSample({}, [['group:ext'], undefined, undefined]);
+    const [c0, c1] = nb.getCells();
+    const shown = slotForCell(c0);
+    await assignGroup([c1], 'ext');
+    assert.strictEqual(slotForCell(c0), shown);
+    assert.strictEqual(slotForCell(c1), shown);
+  });
+  test('new group avoids colors shown by uncolored groups', async () => {
+    const ext = Array.from({ length: 50 }, (_, i) => `ext${i}`).find(n => hashSlot(n) === 1)!;
+    const { nb } = await openSample({}, [[`group:${ext}`], undefined, undefined]);
+    await assignGroup([nb.cellAt(1)], 'prep');
+    assert.strictEqual(getColorMap(nb).prep, 2);
+  });
+  test('rename onto an uncolored group keeps its color', async () => {
+    const { nb } = await openSample({}, [['group:ext'], undefined, undefined]);
+    const [c0, c1] = nb.getCells();
+    const shown = slotForCell(c0);
+    await assignGroup([c1], 'a');
+    await renameGroup(nb, 'a', 'ext');
+    assert.strictEqual(slotForCell(c1), shown);
+  });
   test('slotForGroup uses the recorded color, else the hash', async () => {
     const { nb } = await openSample({ jupyter_grouping: { colors: { a: 7 } } });
     assert.strictEqual(slotForGroup(nb, 'a'), 7);
     // Must not read Object.prototype.constructor.
     assert.strictEqual(slotForGroup(nb, 'constructor'), hashSlot('constructor'));
+  });
+  test('affectsGroups ignores output and execution updates', async () => {
+    const { nb } = await openSample();
+    const event = (over: Partial<vscode.NotebookDocumentChangeEvent>): vscode.NotebookDocumentChangeEvent =>
+      ({ notebook: nb, metadata: undefined, contentChanges: [], cellChanges: [], ...over });
+    const cellChange = (over: Partial<vscode.NotebookDocumentCellChange>): vscode.NotebookDocumentCellChange =>
+      ({ cell: nb.cellAt(0), document: undefined, metadata: undefined, outputs: undefined, executionSummary: undefined, ...over });
+    assert.strictEqual(affectsGroups(event({ cellChanges: [cellChange({ outputs: [] })] })), false);
+    assert.strictEqual(affectsGroups(event({ cellChanges: [cellChange({ executionSummary: {} })] })), false);
+    assert.strictEqual(affectsGroups(event({ cellChanges: [cellChange({ metadata: {} })] })), true);
+    assert.strictEqual(affectsGroups(event({ metadata: {} })), true);
+    const added = { range: new vscode.NotebookRange(0, 0), addedCells: [nb.cellAt(0)], removedCells: [] };
+    assert.strictEqual(affectsGroups(event({ contentChanges: [added] })), true);
   });
   test('invalid color entries are ignored', async () => {
     const { nb } = await openSample({ jupyter_grouping: { colors: { x: 99, y: 'red', z: 3 } } });

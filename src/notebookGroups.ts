@@ -1,0 +1,100 @@
+import * as vscode from 'vscode';
+import { groupFromTags, withGroup } from './tags';
+import { isSlot, hashSlot, nextFreeSlot } from './palette';
+
+// The only module that knows where group data lives. VS Code >= 1.88 exposes the raw ipynb
+// metadata at cell.metadata.metadata (cell) and notebook.metadata.metadata (top level).
+export const NOTEBOOK_TYPE = 'jupyter-notebook';
+const META_KEY = 'jupyter_grouping';
+
+export type ColorMap = Readonly<Record<string, number>>;
+
+// hasOwn, not `in`/indexing: a group named e.g. "constructor" must not hit Object.prototype.
+function slotIn(colors: ColorMap, group: string): number | undefined {
+  return Object.hasOwn(colors, group) ? colors[group] : undefined;
+}
+
+export function getCellGroup(cell: vscode.NotebookCell): string | undefined {
+  return groupFromTags(cell.metadata?.metadata?.tags);
+}
+
+export function getColorMap(notebook: vscode.NotebookDocument): ColorMap {
+  const raw = notebook.metadata?.metadata?.[META_KEY]?.colors;
+  if (typeof raw !== 'object' || raw === null) return {};
+  return Object.fromEntries(Object.entries(raw).filter((e): e is [string, number] => isSlot(e[1])));
+}
+
+export function listGroups(notebook: vscode.NotebookDocument): string[] {
+  return [...groupsAfter(notebook, new Map())];
+}
+
+export function slotForCell(cell: vscode.NotebookCell): number | undefined {
+  const group = getCellGroup(cell);
+  return group === undefined ? undefined : slotIn(getColorMap(cell.notebook), group) ?? hashSlot(group);
+}
+
+export function assignGroup(cells: readonly vscode.NotebookCell[], group: string | undefined): Thenable<boolean> {
+  if (cells.length === 0) return Promise.resolve(true);
+  const nb = cells[0].notebook;
+  const changes = new Map(cells.map(c => [c.index, group]));
+  const colors: Record<string, number> = { ...getColorMap(nb) };
+  if (group !== undefined && slotIn(colors, group) === undefined) {
+    const used = new Set<number>();
+    for (const g of groupsAfter(nb, changes)) {
+      const slot = g === group ? undefined : slotIn(colors, g);
+      if (slot !== undefined) used.add(slot);
+    }
+    colors[group] = nextFreeSlot(used, group);
+  }
+  return applyGroups(nb, changes, colors);
+}
+
+export function renameGroup(notebook: vscode.NotebookDocument, from: string, to: string): Thenable<boolean> {
+  if (from === to) return Promise.resolve(true);
+  const changes = new Map(notebook.getCells().filter(c => getCellGroup(c) === from).map(c => [c.index, to]));
+  const colors: Record<string, number> = { ...getColorMap(notebook) };
+  // Merging into an existing group keeps the target's recorded color.
+  if (slotIn(colors, to) === undefined) colors[to] = slotIn(colors, from) ?? hashSlot(from);
+  return applyGroups(notebook, changes, colors);
+}
+
+export function setGroupColor(notebook: vscode.NotebookDocument, group: string, slot: number): Thenable<boolean> {
+  return applyGroups(notebook, new Map(), { ...getColorMap(notebook), [group]: slot });
+}
+
+// Distinct groups, first-appearance order, as they would be after applying `changes` (cell index -> new group).
+function groupsAfter(nb: vscode.NotebookDocument, changes: ReadonlyMap<number, string | undefined>): Set<string> {
+  const groups = new Set<string>();
+  for (const cell of nb.getCells()) {
+    const group = changes.has(cell.index) ? changes.get(cell.index) : getCellGroup(cell);
+    if (group !== undefined) groups.add(group);
+  }
+  return groups;
+}
+
+// The single write path. Only cells in `changes` are rewritten, so cells the user didn't target keep
+// their metadata byte-for-byte. One WorkspaceEdit = one undo step.
+function applyGroups(
+  nb: vscode.NotebookDocument,
+  changes: ReadonlyMap<number, string | undefined>,
+  colors: ColorMap,
+): Thenable<boolean> {
+  const edits: vscode.NotebookEdit[] = [];
+  for (const [index, group] of changes) {
+    const meta = nb.cellAt(index).metadata;
+    const inner = { ...meta.metadata, tags: withGroup(meta.metadata?.tags, group) };
+    if (inner.tags.length === 0) delete (inner as { tags?: string[] }).tags;
+    edits.push(vscode.NotebookEdit.updateCellMetadata(index, { ...meta, metadata: inner }));
+  }
+
+  const present = groupsAfter(nb, changes);
+  const kept = Object.fromEntries(Object.entries(colors).filter(([g]) => present.has(g)));
+  const nbInner = { ...nb.metadata.metadata };
+  if (Object.keys(kept).length > 0) nbInner[META_KEY] = { colors: kept };
+  else delete nbInner[META_KEY];
+  edits.push(vscode.NotebookEdit.updateNotebookMetadata({ ...nb.metadata, metadata: nbInner }));
+
+  const edit = new vscode.WorkspaceEdit();
+  edit.set(nb.uri, edits);
+  return vscode.workspace.applyEdit(edit);
+}

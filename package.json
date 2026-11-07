@@ -16,9 +16,10 @@
   "contributes": {
     "commands": [
       {
-        "command": "jupyterGrouping.assignGroup",
-        "title": "Assign to Group…",
-        "category": "Jupyter Grouping"
+        "command": "jupyterGrouping.cellMenu",
+        "title": "Cell Group…",
+        "category": "Jupyter Grouping",
+        "icon": "$(symbol-color)"
       },
       {
         "command": "jupyterGrouping.removeFromGroup",
@@ -39,7 +40,7 @@
     "menus": {
       "commandPalette": [
         {
-          "command": "jupyterGrouping.assignGroup",
+          "command": "jupyterGrouping.cellMenu",
           "when": "notebookType == jupyter-notebook"
         },
         {
@@ -57,7 +58,12 @@
       ],
       "notebook/cell/title": [
         {
-          "command": "jupyterGrouping.assignGroup",
+          "command": "jupyterGrouping.cellMenu",
+          "when": "notebookType == jupyter-notebook",
+          "group": "inline"
+        },
+        {
+          "command": "jupyterGrouping.cellMenu",
           "when": "notebookType == jupyter-notebook",
           "group": "jupyterGrouping@1"
         }

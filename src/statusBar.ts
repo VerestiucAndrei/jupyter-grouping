@@ -7,10 +7,10 @@ export function statusBarItemFor(cell: vscode.NotebookCell): vscode.NotebookCell
   const group = getCellGroup(cell);
   if (group === undefined) return undefined;
   const item = new vscode.NotebookCellStatusBarItem(`● ${group}`, vscode.NotebookCellStatusBarAlignment.Right);
-  item.tooltip = `Cell group: ${group} (click to change)`;
+  item.tooltip = `Cell group: ${group} (click for group actions)`;
   // Otherwise screen readers announce "black circle".
   item.accessibilityInformation = { label: `Cell group ${group}` };
-  item.command = { title: 'Change cell group', command: COMMAND_IDS.assign, arguments: [cell] };
+  item.command = { title: 'Cell group actions', command: COMMAND_IDS.menu, arguments: [cell] };
   return item;
 }
 

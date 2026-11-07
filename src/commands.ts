@@ -12,11 +12,20 @@ import {
 } from './notebookGroups';
 
 export const COMMAND_IDS = {
-  assign: 'jupyterGrouping.assignGroup',
+  menu: 'jupyterGrouping.cellMenu',
   remove: 'jupyterGrouping.removeFromGroup',
   rename: 'jupyterGrouping.renameGroup',
   setColor: 'jupyterGrouping.setGroupColor',
 } as const;
+
+export type MenuAction =
+  | { kind: 'join'; group: string }
+  | { kind: 'new' }
+  | { kind: 'remove' }
+  | { kind: 'rename'; group: string }
+  | { kind: 'color'; group: string };
+
+type MenuItem = vscode.QuickPickItem & { action?: MenuAction };
 
 function isCell(arg: unknown): arg is vscode.NotebookCell {
   return typeof arg === 'object' && arg !== null && 'notebook' in arg && 'document' in arg && 'index' in arg;
@@ -48,6 +57,90 @@ function cellsOrHint(arg: unknown): vscode.NotebookCell[] | undefined {
   return cells.length > 0 ? cells : info('Select one or more Jupyter notebook cells first.');
 }
 
+function colorLabel(nb: vscode.NotebookDocument, group: string): string {
+  return PALETTE_NAMES[slotForGroup(nb, group) - 1];
+}
+
+// The one menu behind the cell toolbar icon, right-click and the status label. `cells` is non-empty.
+export function cellMenuItems(cells: readonly vscode.NotebookCell[]): MenuItem[] {
+  const nb = cells[0].notebook;
+  const groups = cells.map(getCellGroup);
+  const shared = groups.every(g => g === groups[0]) ? groups[0] : undefined;
+  const anyGrouped = groups.some(g => g !== undefined);
+  const items: MenuItem[] = [];
+  if (shared !== undefined) {
+    items.push(
+      { label: `Group: ${shared}`, kind: vscode.QuickPickItemKind.Separator },
+      { label: `$(edit) Rename ${shared}…`, action: { kind: 'rename', group: shared } },
+      {
+        label: `$(symbol-color) Change color of ${shared}…`,
+        description: colorLabel(nb, shared),
+        action: { kind: 'color', group: shared },
+      },
+      { label: `$(close) Remove from ${shared}`, action: { kind: 'remove' } },
+    );
+  } else if (anyGrouped) {
+    // Rename/recolor would be ambiguous across several groups.
+    items.push({ label: '$(close) Remove from group', action: { kind: 'remove' } });
+  }
+  items.push({ label: anyGrouped ? 'Move to' : 'Add to', kind: vscode.QuickPickItemKind.Separator });
+  for (const g of listGroups(nb)) {
+    if (g !== shared) items.push({ label: g, description: colorLabel(nb, g), action: { kind: 'join', group: g } });
+  }
+  items.push({ label: '$(add) New group…', action: { kind: 'new' } });
+  return items;
+}
+
+export async function renameFlow(nb: vscode.NotebookDocument, group: string): Promise<void> {
+  const to = await vscode.window.showInputBox({
+    prompt: `Rename group ${group}`,
+    value: group,
+    validateInput: validateGroupName,
+  });
+  if (to !== undefined) report(await renameGroup(nb, group, to));
+}
+
+export async function colorFlow(nb: vscode.NotebookDocument, group: string): Promise<void> {
+  const current = slotForGroup(nb, group);
+  const items = PALETTE_NAMES.map((label, i) => ({
+    label,
+    description: i + 1 === current ? 'current' : undefined,
+    slot: i + 1,
+  }));
+  const pick = await vscode.window.showQuickPick(items, { placeHolder: `Color for ${group}` });
+  if (pick) report(await setGroupColor(nb, group, pick.slot));
+}
+
+async function cellMenu(arg?: unknown): Promise<void> {
+  const cells = cellsOrHint(arg);
+  if (!cells) return;
+  const nb = cells[0].notebook;
+  const pick = await vscode.window.showQuickPick(cellMenuItems(cells), {
+    placeHolder: `Cell group (${cells.length} cell(s))`,
+  });
+  const action = pick?.action;
+  if (!action) return;
+  switch (action.kind) {
+    case 'join':
+      return report(await assignGroup(cells, action.group));
+    case 'remove':
+      return report(await assignGroup(cells, undefined));
+    case 'rename':
+      return renameFlow(nb, action.group);
+    case 'color':
+      return colorFlow(nb, action.group);
+    case 'new': {
+      const name = await vscode.window.showInputBox({
+        prompt: 'New group name',
+        placeHolder: 'e.g. preprocessing',
+        validateInput: validateGroupName,
+      });
+      if (name !== undefined) report(await assignGroup(cells, name));
+      return;
+    }
+  }
+}
+
 async function pickGroup(placeHolder: string): Promise<{ nb: vscode.NotebookDocument; group: string } | undefined> {
   const nb = vscode.window.activeNotebookEditor?.notebook;
   if (nb?.notebookType !== NOTEBOOK_TYPE) return info('Open a Jupyter notebook first.');
@@ -57,34 +150,6 @@ async function pickGroup(placeHolder: string): Promise<{ nb: vscode.NotebookDocu
   return group === undefined ? undefined : { nb, group };
 }
 
-async function assign(arg?: unknown): Promise<void> {
-  const cells = cellsOrHint(arg);
-  if (!cells) return;
-  const nb = cells[0].notebook;
-  type Item = vscode.QuickPickItem & { action: 'existing' | 'new' | 'remove' };
-  const items: Item[] = listGroups(nb).map(g => ({
-    label: g,
-    description: PALETTE_NAMES[slotForGroup(nb, g) - 1],
-    action: 'existing',
-  }));
-  items.push({ label: '$(add) New group…', action: 'new' });
-  if (cells.some(c => getCellGroup(c) !== undefined)) items.push({ label: '$(close) Remove from group', action: 'remove' });
-
-  const pick = await vscode.window.showQuickPick(items, { placeHolder: `Assign ${cells.length} cell(s) to a group` });
-  if (!pick) return;
-  if (pick.action === 'remove') return report(await assignGroup(cells, undefined));
-  const name =
-    pick.action === 'existing'
-      ? pick.label
-      : await vscode.window.showInputBox({
-          prompt: 'New group name',
-          placeHolder: 'e.g. preprocessing',
-          validateInput: validateGroupName,
-        });
-  if (name === undefined) return;
-  report(await assignGroup(cells, name));
-}
-
 async function remove(arg?: unknown): Promise<void> {
   const cells = cellsOrHint(arg);
   if (cells) report(await assignGroup(cells, undefined));
@@ -92,31 +157,17 @@ async function remove(arg?: unknown): Promise<void> {
 
 async function rename(): Promise<void> {
   const picked = await pickGroup('Group to rename');
-  if (!picked) return;
-  const to = await vscode.window.showInputBox({
-    prompt: `Rename group ${picked.group}`,
-    value: picked.group,
-    validateInput: validateGroupName,
-  });
-  if (to !== undefined) report(await renameGroup(picked.nb, picked.group, to));
+  if (picked) await renameFlow(picked.nb, picked.group);
 }
 
 async function setColor(): Promise<void> {
   const picked = await pickGroup('Group to recolor');
-  if (!picked) return;
-  const current = slotForGroup(picked.nb, picked.group);
-  const items = PALETTE_NAMES.map((label, i) => ({
-    label,
-    description: i + 1 === current ? 'current' : undefined,
-    slot: i + 1,
-  }));
-  const pick = await vscode.window.showQuickPick(items, { placeHolder: `Color for ${picked.group}` });
-  if (pick) report(await setGroupColor(picked.nb, picked.group, pick.slot));
+  if (picked) await colorFlow(picked.nb, picked.group);
 }
 
 export function registerCommands(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
-    vscode.commands.registerCommand(COMMAND_IDS.assign, assign),
+    vscode.commands.registerCommand(COMMAND_IDS.menu, cellMenu),
     vscode.commands.registerCommand(COMMAND_IDS.remove, remove),
     vscode.commands.registerCommand(COMMAND_IDS.rename, rename),
     vscode.commands.registerCommand(COMMAND_IDS.setColor, setColor),

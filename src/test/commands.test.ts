@@ -45,6 +45,14 @@ suite('commands', () => {
       { kind: 'new' },
     ]);
   });
+  test('each menu lists a command at most once', () => {
+    // Right-click flattens every notebook/cell/title group, so a second entry shows up as a duplicate there.
+    const menus: Record<string, { command: string }[]> = require('../../package.json').contributes.menus;
+    for (const [menu, entries] of Object.entries(menus)) {
+      const ids = entries.map(e => e.command);
+      assert.deepStrictEqual(ids, [...new Set(ids)], menu);
+    }
+  });
   test('every contributed command is registered', async () => {
     const pkg = require('../../package.json');
     await vscode.extensions.all.find(e => e.packageJSON.name === pkg.name)!.activate();

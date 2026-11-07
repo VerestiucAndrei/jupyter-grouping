@@ -10,14 +10,24 @@ VS Code doesn't let extensions restyle the notebook itself, so coloring is limit
 |---|---|
 | Code cell editor | Background tint and a colored stripe in the left margin |
 | Markdown cell while editing | Same tint and stripe |
-| Cell status bar (code cells, markdown while editing) | `● <group name>` label, click to change the group |
+| Cell status bar (code cells, markdown while editing) | `● <group name>` label, click for group actions |
 | Rendered markdown, outputs, cell frame | Nothing — VS Code exposes no way to style these |
+
+## The Cell Group menu
+
+Everything starts from one menu, **Cell Group…**, opened from:
+
+- the palette icon in a cell's toolbar (acts on the whole selection when the cell is part of it),
+- right-clicking a cell,
+- clicking a cell's `● group` label (acts on that cell),
+- the Command Palette.
+
+For a grouped cell it offers Rename, Change color and Remove for that group, then **Move to** another group or **New group…**. For an ungrouped cell it offers **Add to** an existing group or **New group…**. When the selected cells belong to different groups, only Remove, Move to and New group are offered.
 
 ## Commands
 
-All under **Jupyter Grouping:** in the Command Palette, active in Jupyter notebooks:
+Also under **Jupyter Grouping:** in the Command Palette, active in Jupyter notebooks:
 
-- **Assign to Group…** — selected cells into an existing or new group (also in each cell's `…` menu). Clicking a cell's `● group` label opens the same picker for that cell, or the whole selection if the cell is part of it.
 - **Remove from Group**
 - **Rename Group…** — renaming onto an existing name merges the two groups.
 - **Set Group Color…** — choose from 8 colors. New groups get the next unused color automatically.

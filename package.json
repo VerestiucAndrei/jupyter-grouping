@@ -61,11 +61,6 @@
           "command": "jupyterGrouping.cellMenu",
           "when": "notebookType == jupyter-notebook",
           "group": "inline"
-        },
-        {
-          "command": "jupyterGrouping.cellMenu",
-          "when": "notebookType == jupyter-notebook",
-          "group": "jupyterGrouping@1"
         }
       ]
     },

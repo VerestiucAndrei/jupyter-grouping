@@ -1,0 +1,10 @@
+src/**
+samples/**
+docs/**
+.vscode/**
+.vscode-test/**
+.vscode-test.mjs
+.superpowers/**
+tsconfig.json
+out/test/**
+**/*.map

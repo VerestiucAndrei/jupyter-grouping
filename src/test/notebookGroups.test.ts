@@ -14,6 +14,8 @@ import {
   setGroupColor,
   affectsGroups,
   startsRun,
+  groupSummaries,
+  ungroupAll,
 } from '../notebookGroups';
 
 suite('notebookGroups', () => {
@@ -145,5 +147,23 @@ suite('runs', () => {
       ['code', 'markdown', 'code', 'code'],
     );
     assert.deepStrictEqual(nb.getCells().map(startsRun), [true, false, false, true]);
+  });
+});
+
+suite('group queries', () => {
+  suiteTeardown(cleanupSamples);
+
+  test('groupSummaries', async () => {
+    const { nb } = await openSample({ jupyter_grouping: { colors: { a: '#111111' } } }, [['group:a'], ['group:b'], ['group:a']]);
+    assert.deepStrictEqual(groupSummaries(nb), [
+      { name: 'a', color: '#111111', count: 2 },
+      { name: 'b', color: hashColor('b'), count: 1 },
+    ]);
+  });
+  test('ungroupAll removes the group and its color', async () => {
+    const { nb } = await openSample({ jupyter_grouping: { colors: { a: '#111111' } } }, [['group:a'], ['group:b'], ['group:a']]);
+    assert.strictEqual(await ungroupAll(nb, 'a'), true);
+    assert.deepStrictEqual(listGroups(nb), ['b']);
+    assert.strictEqual(getColorMap(nb).a, undefined);
   });
 });

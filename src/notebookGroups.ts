@@ -42,6 +42,31 @@ export function colorForCell(cell: vscode.NotebookCell): string | undefined {
   return group === undefined ? undefined : colorForGroup(cell.notebook, group);
 }
 
+export interface GroupSummary {
+  name: string;
+  color: string;
+  count: number;
+}
+
+// First-appearance order, for the visual picker.
+export function groupSummaries(notebook: vscode.NotebookDocument): GroupSummary[] {
+  const counts = new Map<string, number>();
+  for (const cell of notebook.getCells()) {
+    const group = getCellGroup(cell);
+    if (group !== undefined) counts.set(group, (counts.get(group) ?? 0) + 1);
+  }
+  return [...counts].map(([name, count]) => ({ name, color: colorForGroup(notebook, name), count }));
+}
+
+export function cellsInGroup(notebook: vscode.NotebookDocument, group: string): vscode.NotebookCell[] {
+  return notebook.getCells().filter(c => getCellGroup(c) === group);
+}
+
+// A group exists only while cells carry its tag, so deleting it means untagging all of them.
+export function ungroupAll(notebook: vscode.NotebookDocument, group: string): Thenable<boolean> {
+  return assignGroup(cellsInGroup(notebook, group), undefined);
+}
+
 // The name annotation goes on the first code cell of each run of a group. Markdown is skipped both ways:
 // rendered markdown has no editor to annotate, so a group's header cell shouldn't hide its first code cell.
 export function startsRun(cell: vscode.NotebookCell): boolean {

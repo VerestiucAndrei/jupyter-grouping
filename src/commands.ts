@@ -1,11 +1,11 @@
 import * as vscode from 'vscode';
-import { PALETTE_NAMES } from './palette';
+import { PRESETS, colorName } from './palette';
 import { validateGroupName } from './tags';
 import {
   NOTEBOOK_TYPE,
   getCellGroup,
   listGroups,
-  slotForGroup,
+  colorForGroup,
   assignGroup,
   renameGroup,
   setGroupColor,
@@ -58,7 +58,7 @@ function cellsOrHint(arg: unknown): vscode.NotebookCell[] | undefined {
 }
 
 function colorLabel(nb: vscode.NotebookDocument, group: string): string {
-  return PALETTE_NAMES[slotForGroup(nb, group) - 1];
+  return colorName(colorForGroup(nb, group));
 }
 
 // The one menu behind the cell toolbar icon, right-click and the status label. `cells` is non-empty.
@@ -101,14 +101,14 @@ export async function renameFlow(nb: vscode.NotebookDocument, group: string): Pr
 }
 
 export async function colorFlow(nb: vscode.NotebookDocument, group: string): Promise<void> {
-  const current = slotForGroup(nb, group);
-  const items = PALETTE_NAMES.map((label, i) => ({
-    label,
-    description: i + 1 === current ? 'current' : undefined,
-    slot: i + 1,
+  const current = colorForGroup(nb, group);
+  const items = PRESETS.map(p => ({
+    label: p.name,
+    description: p.light === current ? 'current' : undefined,
+    color: p.light,
   }));
   const pick = await vscode.window.showQuickPick(items, { placeHolder: `Color for ${group}` });
-  if (pick) report(await setGroupColor(nb, group, pick.slot));
+  if (pick) report(await setGroupColor(nb, group, pick.color));
 }
 
 async function cellMenu(arg?: unknown): Promise<void> {

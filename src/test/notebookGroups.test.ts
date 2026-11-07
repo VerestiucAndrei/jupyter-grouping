@@ -2,13 +2,13 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as vscode from 'vscode';
 import { openSample, cleanupSamples } from './fixture';
-import { hashSlot } from '../palette';
+import { hashColor } from '../palette';
 import {
   getCellGroup,
   getColorMap,
   listGroups,
-  slotForCell,
-  slotForGroup,
+  colorForCell,
+  colorForGroup,
   assignGroup,
   renameGroup,
   setGroupColor,
@@ -25,14 +25,14 @@ suite('notebookGroups', () => {
     assert.strictEqual(getCellGroup(c0), 'prep');
     assert.strictEqual(getCellGroup(c1), undefined);
     assert.deepStrictEqual(c2.metadata.metadata.tags, ['keep-me', 'group:prep']);
-    assert.deepStrictEqual(getColorMap(nb), { prep: 1 });
+    assert.deepStrictEqual(getColorMap(nb), { prep: '#2A78D6' });
   });
-  test('new groups take the next free slot', async () => {
+  test('new groups take the next free color', async () => {
     const { nb } = await openSample();
     const [c0, c1] = nb.getCells();
     await assignGroup([c0], 'a');
     await assignGroup([c1], 'b');
-    assert.deepStrictEqual(getColorMap(nb), { a: 1, b: 2 });
+    assert.deepStrictEqual(getColorMap(nb), { a: '#2A78D6', b: '#EB6834' });
     assert.deepStrictEqual(listGroups(nb), ['a', 'b']);
   });
   test('saved file holds standard Jupyter tags', async () => {
@@ -41,7 +41,7 @@ suite('notebookGroups', () => {
     await nb.save();
     const json = JSON.parse(fs.readFileSync(file, 'utf8'));
     assert.deepStrictEqual(json.cells[0].metadata.tags, ['group:prep']);
-    assert.deepStrictEqual(json.metadata.jupyter_grouping, { colors: { prep: 1 } });
+    assert.deepStrictEqual(json.metadata.jupyter_grouping, { colors: { prep: '#2A78D6' } });
   });
   test('removing the last member prunes tags and colors', async () => {
     const { nb } = await openSample();
@@ -59,48 +59,54 @@ suite('notebookGroups', () => {
     await assignGroup([c1], 'b');
     await renameGroup(nb, 'a', 'b');
     assert.strictEqual(getCellGroup(c0), 'b');
-    assert.deepStrictEqual(getColorMap(nb), { b: 2 });
+    assert.deepStrictEqual(getColorMap(nb), { b: '#EB6834' });
   });
   test('setGroupColor', async () => {
     const { nb } = await openSample();
     const c0 = nb.cellAt(0);
     await assignGroup([c0], 'a');
-    await setGroupColor(nb, 'a', 5);
-    assert.deepStrictEqual(getColorMap(nb), { a: 5 });
-    assert.strictEqual(slotForCell(c0), 5);
+    assert.strictEqual(await setGroupColor(nb, 'a', '#12ab34'), true);
+    assert.deepStrictEqual(getColorMap(nb), { a: '#12AB34' });
+    assert.strictEqual(colorForCell(c0), '#12AB34');
   });
-  test('external group tag uses hash slot', async () => {
+  test('setGroupColor rejects invalid colors without editing', async () => {
+    const { nb } = await openSample({}, [['group:a'], undefined, undefined]);
+    const version = nb.version;
+    assert.strictEqual(await setGroupColor(nb, 'a', 'red'), false);
+    assert.strictEqual(nb.version, version);
+  });
+  test('external group tag uses hash color', async () => {
     const { nb } = await openSample({}, [['group:external'], undefined, undefined]);
-    assert.strictEqual(slotForCell(nb.cellAt(0)), hashSlot('external'));
-    assert.strictEqual(slotForCell(nb.cellAt(1)), undefined);
+    assert.strictEqual(colorForCell(nb.cellAt(0)), hashColor('external'));
+    assert.strictEqual(colorForCell(nb.cellAt(1)), undefined);
   });
   test('adding cells to an uncolored group keeps its color', async () => {
     const { nb } = await openSample({}, [['group:ext'], undefined, undefined]);
     const [c0, c1] = nb.getCells();
-    const shown = slotForCell(c0);
+    const shown = colorForCell(c0);
     await assignGroup([c1], 'ext');
-    assert.strictEqual(slotForCell(c0), shown);
-    assert.strictEqual(slotForCell(c1), shown);
+    assert.strictEqual(colorForCell(c0), shown);
+    assert.strictEqual(colorForCell(c1), shown);
   });
   test('new group avoids colors shown by uncolored groups', async () => {
-    const ext = Array.from({ length: 50 }, (_, i) => `ext${i}`).find(n => hashSlot(n) === 1)!;
+    const ext = Array.from({ length: 50 }, (_, i) => `ext${i}`).find(n => hashColor(n) === '#2A78D6')!;
     const { nb } = await openSample({}, [[`group:${ext}`], undefined, undefined]);
     await assignGroup([nb.cellAt(1)], 'prep');
-    assert.strictEqual(getColorMap(nb).prep, 2);
+    assert.strictEqual(getColorMap(nb).prep, '#EB6834');
   });
   test('rename onto an uncolored group keeps its color', async () => {
     const { nb } = await openSample({}, [['group:ext'], undefined, undefined]);
     const [c0, c1] = nb.getCells();
-    const shown = slotForCell(c0);
+    const shown = colorForCell(c0);
     await assignGroup([c1], 'a');
     await renameGroup(nb, 'a', 'ext');
-    assert.strictEqual(slotForCell(c1), shown);
+    assert.strictEqual(colorForCell(c1), shown);
   });
-  test('slotForGroup uses the recorded color, else the hash', async () => {
-    const { nb } = await openSample({ jupyter_grouping: { colors: { a: 7 } } });
-    assert.strictEqual(slotForGroup(nb, 'a'), 7);
+  test('colorForGroup uses the recorded color, else the hash', async () => {
+    const { nb } = await openSample({ jupyter_grouping: { colors: { a: '#123456' } } });
+    assert.strictEqual(colorForGroup(nb, 'a'), '#123456');
     // Must not read Object.prototype.constructor.
-    assert.strictEqual(slotForGroup(nb, 'constructor'), hashSlot('constructor'));
+    assert.strictEqual(colorForGroup(nb, 'constructor'), hashColor('constructor'));
   });
   test('affectsGroups ignores output and execution updates', async () => {
     const { nb } = await openSample();
@@ -116,7 +122,14 @@ suite('notebookGroups', () => {
     assert.strictEqual(affectsGroups(event({ contentChanges: [added] })), true);
   });
   test('invalid color entries are ignored', async () => {
-    const { nb } = await openSample({ jupyter_grouping: { colors: { x: 99, y: 'red', z: 3 } } });
-    assert.deepStrictEqual(getColorMap(nb), { z: 3 });
+    const { nb } = await openSample({ jupyter_grouping: { colors: { x: 99, y: 'red', z: '#12345', w: '#30a46c', v: 3 } } });
+    assert.deepStrictEqual(getColorMap(nb), { w: '#30A46C', v: '#008300' });
+  });
+  test('legacy slot numbers map to presets and are rewritten as hex', async () => {
+    const { nb, file } = await openSample({ jupyter_grouping: { colors: { a: 4 } } }, [['group:a'], undefined, undefined]);
+    assert.strictEqual(colorForCell(nb.cellAt(0)), '#6250D6');
+    await assignGroup([nb.cellAt(1)], 'a');
+    await nb.save();
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).metadata.jupyter_grouping, { colors: { a: '#6250D6' } });
   });
 });

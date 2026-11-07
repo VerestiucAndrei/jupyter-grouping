@@ -1,16 +1,16 @@
 import * as vscode from 'vscode';
 import { groupFromTags, withGroup } from './tags';
-import { isSlot, hashSlot, nextFreeSlot } from './palette';
+import { parseColor, hashColor, nextFreeColor } from './palette';
 
 // The only module that knows where group data lives. VS Code >= 1.88 exposes the raw ipynb
 // metadata at cell.metadata.metadata (cell) and notebook.metadata.metadata (top level).
 export const NOTEBOOK_TYPE = 'jupyter-notebook';
 const META_KEY = 'jupyter_grouping';
 
-export type ColorMap = Readonly<Record<string, number>>;
+export type ColorMap = Readonly<Record<string, string>>;
 
 // hasOwn, not `in`/indexing: a group named e.g. "constructor" must not hit Object.prototype.
-function slotIn(colors: ColorMap, group: string): number | undefined {
+function colorIn(colors: ColorMap, group: string): string | undefined {
   return Object.hasOwn(colors, group) ? colors[group] : undefined;
 }
 
@@ -21,20 +21,25 @@ export function getCellGroup(cell: vscode.NotebookCell): string | undefined {
 export function getColorMap(notebook: vscode.NotebookDocument): ColorMap {
   const raw = notebook.metadata?.metadata?.[META_KEY]?.colors;
   if (typeof raw !== 'object' || raw === null) return {};
-  return Object.fromEntries(Object.entries(raw).filter((e): e is [string, number] => isSlot(e[1])));
+  const colors: Record<string, string> = {};
+  for (const [group, value] of Object.entries(raw)) {
+    const color = parseColor(value);
+    if (color !== undefined) colors[group] = color;
+  }
+  return colors;
 }
 
 export function listGroups(notebook: vscode.NotebookDocument): string[] {
   return [...groupsAfter(notebook, new Map())];
 }
 
-export function slotForGroup(notebook: vscode.NotebookDocument, group: string): number {
-  return slotIn(getColorMap(notebook), group) ?? hashSlot(group);
+export function colorForGroup(notebook: vscode.NotebookDocument, group: string): string {
+  return colorIn(getColorMap(notebook), group) ?? hashColor(group);
 }
 
-export function slotForCell(cell: vscode.NotebookCell): number | undefined {
+export function colorForCell(cell: vscode.NotebookCell): string | undefined {
   const group = getCellGroup(cell);
-  return group === undefined ? undefined : slotForGroup(cell.notebook, group);
+  return group === undefined ? undefined : colorForGroup(cell.notebook, group);
 }
 
 // Group data is metadata, and cells only move on content changes. Output streaming and execution
@@ -47,16 +52,16 @@ export function assignGroup(cells: readonly vscode.NotebookCell[], group: string
   if (cells.length === 0) return Promise.resolve(true);
   const nb = cells[0].notebook;
   const changes = new Map(cells.map(c => [c.index, group]));
-  const colors: Record<string, number> = { ...getColorMap(nb) };
-  if (group !== undefined && slotIn(colors, group) === undefined) {
+  const colors: Record<string, string> = { ...getColorMap(nb) };
+  if (group !== undefined && colorIn(colors, group) === undefined) {
     if (listGroups(nb).includes(group)) {
       // Already on screen with its hash color (tagged outside the extension): pin that, don't recolor it.
-      colors[group] = hashSlot(group);
+      colors[group] = hashColor(group);
     } else {
       // Avoid every color currently shown, including hash colors of unrecorded groups.
-      const used = new Set<number>();
-      for (const g of groupsAfter(nb, changes)) if (g !== group) used.add(slotForGroup(nb, g));
-      colors[group] = nextFreeSlot(used, group);
+      const used = new Set<string>();
+      for (const g of groupsAfter(nb, changes)) if (g !== group) used.add(colorForGroup(nb, g));
+      colors[group] = nextFreeColor(used, group);
     }
   }
   return applyGroups(nb, changes, colors);
@@ -65,16 +70,19 @@ export function assignGroup(cells: readonly vscode.NotebookCell[], group: string
 export function renameGroup(notebook: vscode.NotebookDocument, from: string, to: string): Thenable<boolean> {
   if (from === to) return Promise.resolve(true);
   const changes = new Map(notebook.getCells().filter(c => getCellGroup(c) === from).map(c => [c.index, to]));
-  const colors: Record<string, number> = { ...getColorMap(notebook) };
+  const colors: Record<string, string> = { ...getColorMap(notebook) };
   // Merging into an existing group keeps the color the target is shown with.
-  if (slotIn(colors, to) === undefined) {
-    colors[to] = listGroups(notebook).includes(to) ? hashSlot(to) : slotForGroup(notebook, from);
+  if (colorIn(colors, to) === undefined) {
+    colors[to] = listGroups(notebook).includes(to) ? hashColor(to) : colorForGroup(notebook, from);
   }
   return applyGroups(notebook, changes, colors);
 }
 
-export function setGroupColor(notebook: vscode.NotebookDocument, group: string, slot: number): Thenable<boolean> {
-  return applyGroups(notebook, new Map(), { ...getColorMap(notebook), [group]: slot });
+// Resolves false without editing for anything but a #RRGGBB color.
+export function setGroupColor(notebook: vscode.NotebookDocument, group: string, color: string): Thenable<boolean> {
+  const parsed = parseColor(color);
+  if (parsed === undefined) return Promise.resolve(false);
+  return applyGroups(notebook, new Map(), { ...getColorMap(notebook), [group]: parsed });
 }
 
 // Distinct groups, first-appearance order, as they would be after applying `changes` (cell index -> new group).

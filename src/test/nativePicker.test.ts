@@ -6,6 +6,10 @@ import { getColorMap } from '../notebookGroups';
 import { shownColor } from '../palette';
 
 const doc = (content: string) => vscode.workspace.openTextDocument({ content });
+async function activate(): Promise<void> {
+  const pkg = require('../../package.json');
+  await vscode.extensions.all.find(e => e.packageJSON.name === pkg.name)!.activate();
+}
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const toHex = (c: vscode.Color) =>
   '#' + [c.red, c.green, c.blue].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
@@ -28,6 +32,7 @@ suite('nativePicker', () => {
     assert.deepStrictEqual(colorAnchor(await doc('\n  \n  y = 2')), new vscode.Range(2, 2, 2, 3));
     assert.strictEqual(colorAnchor(await doc('')), undefined);
     assert.strictEqual(colorAnchor(await doc('  \n\t')), undefined);
+    assert.deepStrictEqual(colorAnchor(await doc('\u{1D465} = 1')), new vscode.Range(0, 0, 0, 2)); // one code point
   });
   test('pickerCell', async () => {
     const { nb } = await groupNb();
@@ -83,6 +88,36 @@ suite('nativePicker', () => {
     await vscode.window.showTextDocument(await doc('q'));
     await sleep(100);
     assert.deepStrictEqual(await colors(), []);
+  });
+  test('picker edit keeps an astral first character intact', async () => {
+    await activate();
+    const { nb } = await openSample({}, [['group:a']], ['code'], ['\u{1D465} = 1']);
+    const cell = nb.cellAt(0);
+    await vscode.window.showNotebookDocument(nb);
+    await openColorPicker(cell);
+    const [found] = await vscode.commands.executeCommand<vscode.ColorInformation[]>(
+      'vscode.executeDocumentColorProvider',
+      cell.document.uri,
+    );
+    const [presentation] = await vscode.commands.executeCommand<vscode.ColorPresentation[]>(
+      'vscode.executeColorPresentationProvider',
+      new vscode.Color(0, 1, 0, 1),
+      { uri: cell.document.uri, range: found.range },
+    );
+    // Applied through the editor, like the picker does: half a surrogate pair would corrupt the character.
+    const editor = vscode.window.visibleTextEditors.find(e => e.document === cell.document)!;
+    await editor.edit(b => b.replace(presentation.textEdit!.range, presentation.textEdit!.newText));
+    assert.strictEqual(cell.document.getText(), '\u{1D465} = 1');
+  });
+  test('built-in color swatches stay on in cells while no picker is open', async () => {
+    await activate();
+    const { nb } = await openSample({}, [['group:a']], ['code'], ['c = "#ff0000"']);
+    await vscode.window.showNotebookDocument(nb);
+    const found = await vscode.commands.executeCommand<vscode.ColorInformation[]>(
+      'vscode.executeDocumentColorProvider',
+      nb.cellAt(0).document.uri,
+    );
+    assert.strictEqual(found.length, 1);
   });
   test('the provider an open picker talks to stays registered after a write', async () => {
     const pkg = require('../../package.json');

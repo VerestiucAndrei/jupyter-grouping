@@ -11,6 +11,9 @@ const PAINT_MS = 300;
 
 let open: string | undefined; // the cell document whose first character currently "is" a color
 let timer: ReturnType<typeof setTimeout> | undefined;
+// Registered only while a picker is open: VS Code drops its built-in color swatches for a document as soon
+// as any extension provider answers for it, even with no colors.
+let registration: vscode.Disposable | undefined;
 
 // The first character of the first non-blank line.
 export function colorAnchor(doc: vscode.TextDocument): vscode.Range | undefined {
@@ -18,7 +21,10 @@ export function colorAnchor(doc: vscode.TextDocument): vscode.Range | undefined 
     const line = doc.lineAt(i);
     if (!line.isEmptyOrWhitespace) {
       const at = line.firstNonWhitespaceCharacterIndex;
-      return new vscode.Range(i, at, i, at + 1);
+      // One code point, not one UTF-16 unit: the picker's edit rewrites this range, and half a surrogate
+      // pair would corrupt the character.
+      const width = line.text.codePointAt(at)! > 0xffff ? 2 : 1;
+      return new vscode.Range(i, at, i, at + width);
     }
   }
   return undefined;
@@ -74,9 +80,9 @@ const provider: vscode.DocumentColorProvider = {
   },
 };
 
-// The color detector re-queries only on text edits or when color providers change, which is how the
-// swatch appears, disappears and follows the written color. An open picker keeps calling the provider it
-// started with, so the real one stays registered and a throwaway registration triggers the re-query.
+// The color detector re-queries only on text edits or when color providers change. An open picker keeps
+// calling the provider it started with, so to make the swatch follow a written color the real one stays
+// registered and a throwaway registration triggers the re-query.
 function refresh(): void {
   vscode.languages
     .registerColorProvider({ notebookType: NOTEBOOK_TYPE }, { provideDocumentColors: () => [], provideColorPresentations: () => [] })
@@ -86,7 +92,8 @@ function refresh(): void {
 function close(): void {
   if (open === undefined) return;
   open = undefined;
-  refresh();
+  registration?.dispose(); // also makes VS Code re-query, which removes the swatch
+  registration = undefined;
 }
 
 // Callers get `cell` from pickerCell, so it has an anchor.
@@ -100,7 +107,8 @@ export async function openColorPicker(cell: vscode.NotebookCell): Promise<void> 
   if (!editor || !anchor) return;
   // Only now: the editor switches above would otherwise end it before it starts.
   open = cell.document.uri.toString();
-  refresh();
+  if (registration) refresh();
+  else registration = vscode.languages.registerColorProvider({ notebookType: NOTEBOOK_TYPE }, provider);
   editor.selection = new vscode.Selection(anchor.start, anchor.start);
   // ponytail: fixed wait for the color detector to paint the swatch; on a very slow machine the hover can
   // open first and show nothing. Upgrade path: retry showHover once if the user reports it.
@@ -112,8 +120,7 @@ export async function openColorPicker(cell: vscode.NotebookCell): Promise<void> 
 
 export function registerNativePicker(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
-    vscode.languages.registerColorProvider({ notebookType: NOTEBOOK_TYPE }, provider),
-    { dispose: () => clearTimeout(timer) },
+    { dispose: () => (close(), clearTimeout(timer)) },
     // The user moving the cursor ends it. Not Command: selections set through the API, including the one
     // openColorPicker sets, report that kind.
     vscode.window.onDidChangeTextEditorSelection(e => {

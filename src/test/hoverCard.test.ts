@@ -8,7 +8,13 @@ import { getColorMap, listGroups } from '../notebookGroups';
 const links = (md: vscode.MarkdownString): unknown[][] =>
   [...md.value.matchAll(/command:jupyterGrouping\.card\?([^)\s"]+)/g)].map(m => JSON.parse(decodeURIComponent(m[1])));
 const linkFor = (md: vscode.MarkdownString, match: (action: { kind: string; color?: string }) => boolean) =>
-  links(md).find(args => match(args[2] as { kind: string; color?: string }))!;
+  links(md).find(args => match(args[1] as { kind: string; color?: string }))!;
+
+async function deleteFirstCell(nb: vscode.NotebookDocument): Promise<void> {
+  const edit = new vscode.WorkspaceEdit();
+  edit.set(nb.uri, [vscode.NotebookEdit.deleteCells(new vscode.NotebookRange(0, 1))]);
+  assert.ok(await vscode.workspace.applyEdit(edit));
+}
 
 async function activate(): Promise<void> {
   const pkg = require('../../package.json');
@@ -41,20 +47,27 @@ suite('hoverCard', () => {
     const all = links(groupCard(nb.cellAt(0)));
     assert.strictEqual(all.length, 11);
     for (const args of all) {
-      assert.strictEqual(args.length, 3);
+      assert.strictEqual(args.length, 2);
       assert.strictEqual(typeof args[0], 'number');
-      assert.strictEqual(typeof args[1], 'number');
       assert.ok(parseCardArgs(args), JSON.stringify(args));
     }
   });
+  test('card swatch style passes the VS Code 1.90 hover sanitizer', async () => {
+    // The span style allow-list of VS Code 1.90 (the engine floor), copied from its markdown renderer.
+    // A style that doesn't match is dropped whole, leaving blank swatches.
+    const allowed = /^(color\:(#[0-9a-fA-F]+|var\(--vscode(-[a-zA-Z]+)+\));)?(background-color\:(#[0-9a-fA-F]+|var\(--vscode(-[a-zA-Z]+)+\));)?$/;
+    const { nb } = await openSample({}, [['group:a']], ['code']);
+    const styles = [...groupCard(nb.cellAt(0)).value.matchAll(/style="([^"]*)"/g)].map(m => m[1]);
+    assert.strictEqual(styles.length, 8);
+    for (const style of styles) assert.ok(allowed.test(style), style);
+  });
   test('parseCardArgs', () => {
-    assert.deepStrictEqual(parseCardArgs([0, 1, { kind: 'color', color: '#2A78D6' }]), {
-      nb: 0,
-      cell: 1,
+    assert.deepStrictEqual(parseCardArgs([0, { kind: 'color', color: '#2A78D6' }]), {
+      cell: 0,
       action: { kind: 'color', color: '#2A78D6' },
     });
-    assert.deepStrictEqual(parseCardArgs([0, 1, { kind: 'custom' }]), { nb: 0, cell: 1, action: { kind: 'custom' } });
-    const junk = [[], ['0', 1, { kind: 'rename' }], [0, 1, { kind: 'color' }], [0, 1, { kind: 'drop' }], [0, 1.5, { kind: 'rename' }]];
+    assert.deepStrictEqual(parseCardArgs([0, { kind: 'custom' }]), { cell: 0, action: { kind: 'custom' } });
+    const junk = [[], ['0', { kind: 'rename' }], [0, { kind: 'color' }], [0, { kind: 'drop' }], [1.5, { kind: 'rename' }], [0, 1, { kind: 'rename' }]];
     for (const args of junk) assert.strictEqual(parseCardArgs(args), undefined, JSON.stringify(args));
   });
   test('card links act on the notebook', async () => {
@@ -68,10 +81,19 @@ suite('hoverCard', () => {
   });
   test('stale card clicks are ignored', async () => {
     await activate();
-    const { nb } = await openSample({ jupyter_grouping: { colors: { a: '#2A78D6' } } }, [['group:a']], ['code']);
-    const [id, , action] = linkFor(groupCard(nb.cellAt(0)), a => a.color === '#008300');
-    await vscode.commands.executeCommand(CARD_COMMAND, id, 99, action);
-    await vscode.commands.executeCommand(CARD_COMMAND, 9999, 0, action);
+    const { nb } = await openSample({ jupyter_grouping: { colors: { a: '#2A78D6' } } }, [['group:a'], ['group:a']], ['code', 'code']);
+    const green = linkFor(groupCard(nb.cellAt(0)), a => a.color === '#008300');
+    await vscode.commands.executeCommand(CARD_COMMAND, 9999, green[1]); // a cell this session never carded
+    await deleteFirstCell(nb);
+    await vscode.commands.executeCommand(CARD_COMMAND, ...green); // its cell is gone
     assert.deepStrictEqual(getColorMap(nb), { a: '#2A78D6' });
+  });
+  test('a card acts on its own cell after cells above it are deleted', async () => {
+    await activate();
+    const { nb } = await openSample({}, [['group:a'], ['group:b'], ['group:c']], ['code', 'code', 'code']);
+    const md = groupCard(nb.cellAt(1));
+    await deleteFirstCell(nb);
+    await vscode.commands.executeCommand(CARD_COMMAND, ...linkFor(md, a => a.kind === 'ungroup'));
+    assert.deepStrictEqual(listGroups(nb), ['c']);
   });
 });

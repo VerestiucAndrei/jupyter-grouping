@@ -10,19 +10,28 @@ export const CARD_COMMAND = 'jupyterGrouping.card';
 
 export type CardAction = { kind: 'color'; color: string } | { kind: 'custom' | 'rename' | 'ungroup' };
 
-// Links carry a number instead of the notebook URI: VS Code percent-decodes command-link args twice,
-// which mangles URIs (and any '%' in them).
-const ids = new WeakMap<vscode.NotebookDocument, number>();
+// Links carry a number for their cell instead of the notebook URI and cell index: VS Code percent-decodes
+// command-link args twice, which mangles URIs, and an index points at another cell once cells above move.
+const ids = new WeakMap<vscode.NotebookCell, number>();
 let nextId = 0;
-function idOf(nb: vscode.NotebookDocument): number {
-  let id = ids.get(nb);
-  if (id === undefined) ids.set(nb, (id = nextId++));
+function idOf(cell: vscode.NotebookCell): number {
+  let id = ids.get(cell);
+  if (id === undefined) ids.set(cell, (id = nextId++));
   return id;
+}
+
+// Undefined once the cell is deleted or its notebook closed.
+function cellById(id: number): vscode.NotebookCell | undefined {
+  for (const nb of vscode.workspace.notebookDocuments) {
+    const cell = nb.getCells().find(c => ids.get(c) === id);
+    if (cell) return cell;
+  }
+  return undefined;
 }
 
 function link(cell: vscode.NotebookCell, action: CardAction): string {
   // A raw ')' would end the markdown link early; encodeURIComponent leaves parentheses alone.
-  const args = encodeURIComponent(JSON.stringify([idOf(cell.notebook), cell.index, action]))
+  const args = encodeURIComponent(JSON.stringify([idOf(cell), action]))
     .replace(/\(/g, '%28')
     .replace(/\)/g, '%29');
   return `command:${CARD_COMMAND}?${args}`;
@@ -37,10 +46,11 @@ export function groupCard(cell: vscode.NotebookCell): vscode.MarkdownString {
   const current = colorForGroup(nb, group);
   const count = cellsInGroup(nb, group).length;
   const header = `**${escapeMarkdown(group)}** · ${escapeMarkdown(colorName(current))} · ${count} ${count === 1 ? 'cell' : 'cells'}`;
-  // Hover markdown keeps only color, background-color, display and border-radius on a span.
+  // VS Code 1.90 keeps a span's style only if it is exactly color and background-color, and drops it
+  // whole otherwise (later versions allow more), so no rounded corners.
   const swatches = PRESETS.map(p => {
     const mark = p.light === current ? '✓' : '&nbsp;&nbsp;';
-    const style = `color:#FFFFFF;background-color:${shownColor(p.light)};display:inline-block;border-radius:4px;`;
+    const style = `color:#FFFFFF;background-color:${shownColor(p.light)};`;
     return `[<span style="${style}">&nbsp;&nbsp;${mark}&nbsp;&nbsp;</span>](${link(cell, { kind: 'color', color: p.light })} "${p.name}")`;
   }).join(' ');
   const actions = [
@@ -56,23 +66,22 @@ export function groupCard(cell: vscode.NotebookCell): vscode.MarkdownString {
 }
 
 // Shape check only: whether the notebook and cell still exist is checked against the live state.
-export function parseCardArgs(args: unknown[]): { nb: number; cell: number; action: CardAction } | undefined {
-  const [nb, cell, action] = args;
-  if (!Number.isInteger(nb) || !Number.isInteger(cell) || typeof action !== 'object' || action === null) return undefined;
+export function parseCardArgs(args: unknown[]): { cell: number; action: CardAction } | undefined {
+  const [cell, action] = args;
+  if (!Number.isInteger(cell) || typeof action !== 'object' || action === null) return undefined;
   const { kind, color } = action as Record<string, unknown>;
-  if (kind === 'color') return typeof color === 'string' ? { nb: nb as number, cell: cell as number, action: { kind, color } } : undefined;
-  if (kind === 'custom' || kind === 'rename' || kind === 'ungroup') return { nb: nb as number, cell: cell as number, action: { kind } };
+  if (kind === 'color') return typeof color === 'string' ? { cell: cell as number, action: { kind, color } } : undefined;
+  if (kind === 'custom' || kind === 'rename' || kind === 'ungroup') return { cell: cell as number, action: { kind } };
   return undefined;
 }
 
 async function onCard(...args: unknown[]): Promise<void> {
   const parsed = parseCardArgs(args);
-  const nb = parsed && vscode.workspace.notebookDocuments.find(d => ids.get(d) === parsed.nb);
-  // A card can outlive its cell or notebook; a click on it then does nothing.
-  if (!parsed || !nb || nb.isClosed || parsed.cell >= nb.cellCount) return;
-  const cell = nb.cellAt(parsed.cell);
-  const group = getCellGroup(cell);
-  if (group === undefined) return;
+  const cell = parsed && cellById(parsed.cell);
+  // A card can outlive its cell, its notebook or its group; a click on it then does nothing.
+  const group = cell && getCellGroup(cell);
+  if (!parsed || !cell || group === undefined) return;
+  const nb = cell.notebook;
   switch (parsed.action.kind) {
     case 'color':
       return report(await setGroupColor(nb, group, parsed.action.color));

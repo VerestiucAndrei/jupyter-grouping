@@ -11,13 +11,14 @@ export async function openSample(
   notebookMeta: object = {},
   cellTags: (string[] | undefined)[] = [undefined, undefined, ['keep-me']],
   kinds: ('code' | 'markdown')[] = ['code', 'markdown', 'code'],
+  sources: (string | undefined)[] = [],
 ): Promise<{ nb: vscode.NotebookDocument; file: string }> {
   dir ??= fs.mkdtempSync(path.join(os.tmpdir(), 'jupyter-grouping-'));
   const file = path.join(dir, `sample-${counter++}.ipynb`);
   const cells = kinds.map((cell_type, i) => ({
     cell_type,
     id: `c${i}`,
-    source: [cell_type === 'code' ? `v${i} = ${i}` : `# Heading ${i}`],
+    source: sources[i] === '' ? [] : [sources[i] ?? (cell_type === 'code' ? `v${i} = ${i}` : `# Heading ${i}`)],
     metadata: cellTags[i] ? { tags: cellTags[i] } : {},
     ...(cell_type === 'code' ? { execution_count: null, outputs: [] } : {}),
   }));

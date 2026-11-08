@@ -11,13 +11,13 @@ import {
   renameGroup,
   setGroupColor,
 } from './notebookGroups';
+import { openColorPicker, pickerCell } from './nativePicker';
 
 export const COMMAND_IDS = {
   menu: 'jupyterGrouping.cellMenu',
   remove: 'jupyterGrouping.removeFromGroup',
   rename: 'jupyterGrouping.renameGroup',
   setColor: 'jupyterGrouping.setGroupColor',
-  showPicker: 'jupyterGrouping.showPicker',
 } as const;
 
 export type MenuAction =
@@ -109,8 +109,9 @@ function swatchIcon(hex: string): { light: vscode.Uri; dark: vscode.Uri } {
   return { light: swatch(light), dark: swatch(dark) };
 }
 
-// Items for the color QuickPick: a live swatch for a typed hex, the presets, and the current color if custom.
-export function colorPickItems(current: string, typed: string): ColorItem[] {
+// Items for the color QuickPick: a live swatch for a typed hex, the presets, the current color if custom,
+// and More colors… when VS Code's color picker has a cell to open on (`more`).
+export function colorPickItems(current: string, typed: string, more: boolean): ColorItem[] {
   const items: ColorItem[] = [];
   const custom = parseColor(typed.trim());
   if (custom !== undefined) {
@@ -129,21 +130,22 @@ export function colorPickItems(current: string, typed: string): ColorItem[] {
   if (!PRESETS.some(p => p.light === current)) {
     items.push({ label: current, description: 'current', color: current, iconPath: swatchIcon(current) });
   }
-  items.push({ label: '$(symbol-color) More colors…', more: true });
+  if (more) items.push({ label: '$(symbol-color) More colors…', more: true });
   return items;
 }
 
 export function colorFlow(nb: vscode.NotebookDocument, group: string): Promise<void> {
   const current = colorForGroup(nb, group);
+  const pickerOn = pickerCell(nb, group);
   const qp = vscode.window.createQuickPick<ColorItem>();
   qp.placeholder = `Color for ${group} — pick a preset or type a hex like #12AB34`;
-  qp.items = colorPickItems(current, '');
-  qp.onDidChangeValue(value => (qp.items = colorPickItems(current, value)));
+  qp.items = colorPickItems(current, '', pickerOn !== undefined);
+  qp.onDidChangeValue(value => (qp.items = colorPickItems(current, value, pickerOn !== undefined)));
   return new Promise(resolve => {
     qp.onDidAccept(async () => {
       const item = qp.selectedItems[0];
       qp.hide();
-      if (item?.more) void vscode.commands.executeCommand(COMMAND_IDS.showPicker, group);
+      if (item?.more && pickerOn) await openColorPicker(pickerOn);
       else if (item?.color !== undefined) report(await setGroupColor(nb, group, item.color));
       resolve();
     });

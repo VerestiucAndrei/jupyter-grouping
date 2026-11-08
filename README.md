@@ -31,7 +31,6 @@ Also under **Jupyter Grouping:** in the Command Palette, active in Jupyter noteb
 - **Remove from Group**
 - **Rename Group…** — renaming onto an existing name merges the two groups.
 - **Set Group Color…** — choose a color for a group (see Colors). New groups get the next unused preset automatically.
-- **Open Group Colors** — the visual color picker in a tab beside the notebook.
 
 Every change is a single undo step.
 
@@ -60,9 +59,9 @@ The 8 preset colors are a categorical palette validated for color-vision deficie
 
 ## Colors
 
-**Change color…** in the Cell Group menu (or **Set Group Color…**) opens a list of the 8 preset swatches. Type any hex such as `#12AB34` to get a live swatch for it, or choose **More colors…** for the visual picker.
+**Change color…** in the Cell Group menu (or **Set Group Color…**) opens a list of the 8 preset swatches. Type any hex such as `#12AB34` to get a live swatch for it, or choose **More colors…** for VS Code's own color picker.
 
-The visual picker lists the notebook's groups. Each has a color swatch that opens a color dialog, a hex field, the presets, Rename and Ungroup, and clicking a group's name selects its cells. It is available both as the **Cell Groups** section in the Explorer and as the **Group Colors** tab beside the notebook. A color change is one undo step in the notebook.
+The color picker opens on one of the group's code cells. While it's open, a small swatch sits in front of the cell's first character; the code itself is never changed. A color is applied once the picker stays still for a moment, and each applied color is one undo step. Moving the cursor or clicking elsewhere closes it. It needs a code cell with text in the group and `editor.colorDecorators` turned on; without them **More colors…** isn't offered.
 
 ## Development
 

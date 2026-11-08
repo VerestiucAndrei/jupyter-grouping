@@ -47,20 +47,23 @@ suite('commands', () => {
     ]);
   });
   test('colorPickItems marks the current preset', () => {
-    const colored = colorPickItems('#2A78D6', '').filter(i => i.color);
+    const colored = colorPickItems('#2A78D6', '', true).filter(i => i.color);
     assert.deepStrictEqual(colored.map(i => i.color), PRESETS.map(p => p.light));
     assert.deepStrictEqual(colored.map(i => i.description), ['current', ...Array(PRESETS.length - 1).fill(undefined)]);
   });
   test('colorPickItems adds a typed hex and a current custom color', () => {
-    const items = colorPickItems('#123456', '#12ab34');
+    const items = colorPickItems('#123456', '#12ab34', true);
     assert.strictEqual(items[0].color, '#12AB34');
     assert.strictEqual(items[0].description, 'custom');
     assert.ok(items.some(i => i.color === '#123456' && i.description === 'current'));
-    assert.ok(!colorPickItems('#2A78D6', 'xyz').some(i => i.description === 'custom'));
+    assert.ok(!colorPickItems('#2A78D6', 'xyz', true).some(i => i.description === 'custom'));
   });
   test('colorPickItems ends with More colors', () => {
-    const items = colorPickItems('#2A78D6', '');
+    const items = colorPickItems('#2A78D6', '', true);
     assert.strictEqual(items[items.length - 1].more, true);
+  });
+  test('colorPickItems hides More colors when there is no picker cell', () => {
+    assert.ok(!colorPickItems('#2A78D6', '', false).some(i => i.more));
   });
   test('each menu lists a command at most once', () => {
     // Right-click flattens every notebook/cell/title group, so a second entry shows up as a duplicate there.

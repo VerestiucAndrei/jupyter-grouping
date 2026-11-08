@@ -1,5 +1,6 @@
 import * as assert from 'assert';
-import { PRESETS, parseColor, themed, hashColor, nextFreeColor, colorName } from '../palette';
+import * as vscode from 'vscode';
+import { PRESETS, parseColor, themed, hashColor, nextFreeColor, colorName, shownColor } from '../palette';
 
 const names = Array.from({ length: 100 }, (_, i) => `g${i}`);
 const lights = PRESETS.map(p => p.light);
@@ -27,6 +28,13 @@ suite('palette', () => {
     assert.strictEqual(nextFreeColor(new Set(), 'x'), '#2A78D6');
     assert.strictEqual(nextFreeColor(new Set(['#2A78D6', '#EB6834']), 'x'), '#1BAF7A');
     assert.strictEqual(nextFreeColor(new Set(lights), 'x'), hashColor('x'));
+  });
+  test('shownColor', () => {
+    assert.strictEqual(shownColor('#2A78D6', vscode.ColorThemeKind.Dark), '#3987E5');
+    assert.strictEqual(shownColor('#2A78D6', vscode.ColorThemeKind.HighContrast), '#3987E5');
+    assert.strictEqual(shownColor('#2A78D6', vscode.ColorThemeKind.Light), '#2A78D6');
+    assert.strictEqual(shownColor('#2A78D6', vscode.ColorThemeKind.HighContrastLight), '#2A78D6');
+    assert.strictEqual(shownColor('#123456', vscode.ColorThemeKind.Dark), '#123456');
   });
   test('colorName', () => {
     assert.strictEqual(colorName('#2A78D6'), 'Blue');

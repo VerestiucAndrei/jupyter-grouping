@@ -1,3 +1,5 @@
+import * as vscode from 'vscode';
+
 export interface Preset {
   name: string;
   light: string;
@@ -38,6 +40,13 @@ function preset(hex: string): Preset | undefined {
 export function themed(hex: string): { light: string; dark: string } {
   const p = preset(hex);
   return p ? { light: p.light, dark: p.dark } : { light: hex, dark: hex };
+}
+
+// Hovers and VS Code's color picker take a single color, not a light/dark pair like decorations,
+// so pick the step the current theme paints.
+export function shownColor(hex: string, kind: vscode.ColorThemeKind = vscode.window.activeColorTheme.kind): string {
+  const dark = kind === vscode.ColorThemeKind.Dark || kind === vscode.ColorThemeKind.HighContrast;
+  return themed(hex)[dark ? 'dark' : 'light'];
 }
 
 // FNV-1a plus the murmur3 finalizer: plain FNV barely mixes the last chars of short names

@@ -42,21 +42,6 @@ export function colorForCell(cell: vscode.NotebookCell): string | undefined {
   return group === undefined ? undefined : colorForGroup(cell.notebook, group);
 }
 
-export interface GroupSummary {
-  name: string;
-  color: string;
-  count: number;
-}
-
-// First-appearance order, for the visual picker.
-export function groupSummaries(notebook: vscode.NotebookDocument): GroupSummary[] {
-  const counts = new Map<string, number>();
-  for (const cell of notebook.getCells()) {
-    const group = getCellGroup(cell);
-    if (group !== undefined) counts.set(group, (counts.get(group) ?? 0) + 1);
-  }
-  return [...counts].map(([name, count]) => ({ name, color: colorForGroup(notebook, name), count }));
-}
 
 export function cellsInGroup(notebook: vscode.NotebookDocument, group: string): vscode.NotebookCell[] {
   return notebook.getCells().filter(c => getCellGroup(c) === group);

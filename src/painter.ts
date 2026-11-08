@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { themed } from './palette';
 import { stripe, dot } from './icons';
 import { NOTEBOOK_TYPE, affectsGroups, colorForCell, getCellGroup, startsRun } from './notebookGroups';
+import { groupCard } from './hoverCard';
 
 interface Look {
   bar: boolean;
@@ -38,24 +39,22 @@ export function registerPainter(context: vscode.ExtensionContext): void {
       });
       return { isWholeLine: true, gutterIconSize: 'cover', light: side(light, '14'), dark: side(dark, '1C') };
     });
-  // " ● name" after the first line. An attachment shows an icon or text, not both, hence two types.
-  const dotType = (hex: string) =>
-    typeFor(`dot:${hex}`, () => {
+  // " ● name" after the first line. An attachment shows an icon or text, not both, so the dot is the
+  // `before` and the name the `after` of one type: two types at one position can swap places on recolor.
+  const labelType = (hex: string, group: string) =>
+    typeFor(`label:${hex}:${group}`, () => {
       const { light, dark } = themed(hex);
       return {
-        light: { after: { contentIconPath: dot(light), margin: '0 0 0 2.5em' } },
-        dark: { after: { contentIconPath: dot(dark), margin: '0 0 0 2.5em' } },
+        light: { before: { contentIconPath: dot(light), margin: '0 0 0 2.5em' } },
+        dark: { before: { contentIconPath: dot(dark), margin: '0 0 0 2.5em' } },
+        after: {
+          contentText: group,
+          color: new vscode.ThemeColor('descriptionForeground'),
+          margin: '0 0 0 0.4em',
+          fontStyle: 'italic',
+        },
       };
     });
-  const nameType = (group: string) =>
-    typeFor(`name:${group}`, () => ({
-      after: {
-        contentText: group,
-        color: new vscode.ThemeColor('descriptionForeground'),
-        margin: '0 0 0 0.4em',
-        fontStyle: 'italic',
-      },
-    }));
 
   // ponytail: rebuilds the cell lookup and repaints every given editor; diff per editor if huge notebooks stutter
   const repaint = (editors: readonly vscode.TextEditor[] = vscode.window.visibleTextEditors) => {
@@ -67,20 +66,18 @@ export function registerPainter(context: vscode.ExtensionContext): void {
     for (const editor of editors) {
       const cell = cells.get(editor.document.uri.toString());
       if (!cell) continue;
-      const wanted = new Map<vscode.TextEditorDecorationType, vscode.Range[]>();
+      const wanted = new Map<vscode.TextEditorDecorationType, vscode.Range[] | vscode.DecorationOptions[]>();
       const color = colorForCell(cell);
       const group = getCellGroup(cell);
       if (color !== undefined && group !== undefined) {
         if (look.bar || look.tint) wanted.set(lineType(color), [new vscode.Range(0, 0, editor.document.lineCount - 1, 0)]);
         if (look.name && startsRun(cell)) {
           const end = editor.document.lineAt(0).range.end;
-          wanted.set(dotType(color), [new vscode.Range(end, end)]);
-          wanted.set(nameType(group), [new vscode.Range(end, end)]);
+          wanted.set(labelType(color, group), [{ range: new vscode.Range(end, end), hoverMessage: groupCard(cell) }]);
         }
       }
       // Clear the rest first: that's what makes recolor and ungroup take effect.
       for (const type of types.values()) if (!wanted.has(type)) editor.setDecorations(type, []);
-      // ponytail: dot and name share a position; they render in the order set here (checked by screenshot).
       for (const [type, ranges] of wanted) editor.setDecorations(type, ranges);
     }
   };
@@ -97,6 +94,8 @@ export function registerPainter(context: vscode.ExtensionContext): void {
     }),
     // Cell editors are created and destroyed as the notebook scrolls.
     vscode.window.onDidChangeVisibleTextEditors(editors => repaint(editors)),
+    // Cards are built with the current theme's swatch colors.
+    vscode.window.onDidChangeActiveColorTheme(() => repaint()),
     vscode.workspace.onDidChangeNotebookDocument(e => {
       if (affectsGroups(e)) repaint();
     }),

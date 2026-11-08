@@ -50,7 +50,7 @@ Three settings (Settings › Extensions › Jupyter Grouping) control how groupe
 | Setting | Default | Effect |
 |---|---|---|
 | `jupyterGrouping.show.bar` | on | Colored bar at the left edge of the cell |
-| `jupyterGrouping.show.name` | on | `● name` after the first line of the first code cell of each run of the group |
+| `jupyterGrouping.show.name` | on | `● name` after the first line of the first code cell of each run of the group; hover it for the group card (see Colors) |
 | `jupyterGrouping.show.tint` | off | Tint behind the code lines |
 
 The `● group` label in the cell status bar is always shown, so a group stays visible with all three off.
@@ -59,9 +59,11 @@ The 8 preset colors are a categorical palette validated for color-vision deficie
 
 ## Colors
 
+Hover a group's `● name` label for its card: the 8 preset swatches (✓ on the current one), **Custom…** for VS Code's color picker on that cell, **Rename…** and **Ungroup**. The card comes with the name label (`jupyterGrouping.show.name`); without it, the Cell Group menu offers the same actions.
+
 **Change color…** in the Cell Group menu (or **Set Group Color…**) opens a list of the 8 preset swatches. Type any hex such as `#12AB34` to get a live swatch for it, or choose **More colors…** for VS Code's own color picker.
 
-The color picker opens on one of the group's code cells. While it's open, a small swatch sits in front of the cell's first character; the code itself is never changed. A color is applied once the picker stays still for a moment, and each applied color is one undo step. Moving the cursor or clicking elsewhere closes it. It needs a code cell with text in the group and `editor.colorDecorators` turned on; without them **More colors…** isn't offered.
+The color picker opens on a code cell of the group (for **Custom…**, the one you hovered). While it's open, a small swatch sits in front of the cell's first character; the code itself is never changed. A color is applied once the picker stays still for a moment, and each applied color is one undo step. Moving the cursor or clicking elsewhere closes it. It needs a code cell with text in the group and `editor.colorDecorators` turned on; without them **More colors…** isn't offered and **Custom…** opens the preset list instead.
 
 ## Development
 

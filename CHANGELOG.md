@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Hover card swatches now pick a dark or light check mark (`✓`) for readable contrast on every preset color.
+- Clicking an open hover card after moving its cell to another group no longer acts on the new group.
+- Picking a group's current stored color no longer marks the notebook unsaved or adds an empty Undo step.
+
 ## 0.1.0
 
 First release.

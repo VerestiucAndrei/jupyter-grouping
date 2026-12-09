@@ -12,6 +12,7 @@
     "url": "https://github.com/VerestiucAndrei/jupyter-grouping/issues"
   },
   "homepage": "https://github.com/VerestiucAndrei/jupyter-grouping#readme",
+  "icon": "images/icon.png",
   "version": "0.1.0",
   "engines": {
     "vscode": "^1.90.0"

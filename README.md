@@ -4,6 +4,8 @@
 
 Put Jupyter notebook cells into named groups and give each group its own color, so a long notebook reads as sections at a glance. Purely visual: nothing about execution changes.
 
+![A notebook with three cell groups, load, clean and plot, each with its own color bar and name](images/groups.png)
+
 ## What gets colored
 
 VS Code doesn't let extensions restyle the notebook itself, so coloring is limited to what its API allows:
@@ -25,6 +27,8 @@ Everything starts from one menu, **Cell Group…**, opened from:
 - the Command Palette.
 
 For a grouped cell it offers Rename, Change color and Remove for that group, then **Move to** another group or **New group…**. For an ungrouped cell it offers **Add to** an existing group or **New group…**. When the selected cells belong to different groups, only Remove, Move to and New group are offered.
+
+![The Cell Group menu for a cell in the clean group](images/menu.png)
 
 ## Commands
 
@@ -62,6 +66,8 @@ The 8 preset colors are a categorical palette validated for color-vision deficie
 ## Colors
 
 Hover a group's `● name` label for its card: the 8 preset swatches (✓ on the current one), **Custom…** for VS Code's color picker on that cell, **Rename…** and **Ungroup**. The card comes with the name label (`jupyterGrouping.show.name`); without it, the Cell Group menu offers the same actions, except that **Remove** ungroups only the selected cells rather than the whole group.
+
+![The hover card for the clean group: preset swatches, Custom, Rename and Ungroup](images/card.png)
 
 **Change color…** in the Cell Group menu (or **Set Group Color…**) opens a list of the 8 preset swatches. Type any hex such as `#12AB34` to get a live swatch for it, or choose **More colors…** for VS Code's own color picker.
 

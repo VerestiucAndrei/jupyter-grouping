@@ -2,6 +2,7 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 import { openSample, cleanupSamples } from './fixture';
 import { CARD_COMMAND, groupCard, parseCardArgs } from '../hoverCard';
+import { shownColor } from '../palette';
 import { getColorMap, listGroups } from '../notebookGroups';
 
 // The args of every card link, decoded the way a link target is.
@@ -60,6 +61,17 @@ suite('hoverCard', () => {
     const styles = [...groupCard(nb.cellAt(0)).value.matchAll(/style="([^"]*)"/g)].map(m => m[1]);
     assert.strictEqual(styles.length, 8);
     for (const style of styles) assert.ok(allowed.test(style), style);
+  });
+  test('selected swatch uses contrasting check mark color', async () => {
+    const { nb } = await openSample(
+      { jupyter_grouping: { colors: { a: '#EDA100', b: '#008300' } } },
+      [['group:a'], ['group:b']],
+      ['code', 'code'],
+    );
+    const yellowCard = groupCard(nb.cellAt(0));
+    assert.ok(yellowCard.value.includes(`<span style="color:#000000;background-color:${shownColor('#EDA100')};">&nbsp;&nbsp;✓&nbsp;&nbsp;</span>`));
+    const greenCard = groupCard(nb.cellAt(1));
+    assert.ok(greenCard.value.includes(`<span style="color:#FFFFFF;background-color:${shownColor('#008300')};">&nbsp;&nbsp;✓&nbsp;&nbsp;</span>`));
   });
   test('parseCardArgs', () => {
     assert.deepStrictEqual(parseCardArgs([0, { kind: 'color', color: '#2A78D6' }]), {

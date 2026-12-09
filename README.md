@@ -1,5 +1,7 @@
 # Jupyter Grouping
 
+[![CI](https://github.com/VerestiucAndrei/jupyter-grouping/actions/workflows/ci.yml/badge.svg)](https://github.com/VerestiucAndrei/jupyter-grouping/actions/workflows/ci.yml)
+
 Put Jupyter notebook cells into named groups and give each group its own color, so a long notebook reads as sections at a glance. Purely visual: nothing about execution changes.
 
 ## What gets colored
@@ -59,7 +61,7 @@ The 8 preset colors are a categorical palette validated for color-vision deficie
 
 ## Colors
 
-Hover a group's `● name` label for its card: the 8 preset swatches (✓ on the current one), **Custom…** for VS Code's color picker on that cell, **Rename…** and **Ungroup**. The card comes with the name label (`jupyterGrouping.show.name`); without it, the Cell Group menu offers the same actions.
+Hover a group's `● name` label for its card: the 8 preset swatches (✓ on the current one), **Custom…** for VS Code's color picker on that cell, **Rename…** and **Ungroup**. The card comes with the name label (`jupyterGrouping.show.name`); without it, the Cell Group menu offers the same actions, except that **Remove** ungroups only the selected cells rather than the whole group.
 
 **Change color…** in the Cell Group menu (or **Set Group Color…**) opens a list of the 8 preset swatches. Type any hex such as `#12AB34` to get a live swatch for it, or choose **More colors…** for VS Code's own color picker.
 

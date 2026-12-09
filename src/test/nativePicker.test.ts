@@ -109,7 +109,9 @@ suite('nativePicker', () => {
     await editor.edit(b => b.replace(presentation.textEdit!.range, presentation.textEdit!.newText));
     assert.strictEqual(cell.document.getText(), '\u{1D465} = 1');
   });
-  test('built-in color swatches stay on in cells while no picker is open', async () => {
+  test('built-in color swatches stay on in cells while no picker is open', async function () {
+    // VS Code before 1.97 has its built-in swatches off by default (`false`, later `'auto'`): nothing to keep on.
+    if (!vscode.workspace.getConfiguration('editor').get('defaultColorDecorators')) this.skip();
     await activate();
     const { nb } = await openSample({}, [['group:a']], ['code'], ['c = "#ff0000"']);
     await vscode.window.showNotebookDocument(nb);

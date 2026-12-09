@@ -104,7 +104,10 @@ export function renameGroup(notebook: vscode.NotebookDocument, from: string, to:
 export function setGroupColor(notebook: vscode.NotebookDocument, group: string, color: string): Thenable<boolean> {
   const parsed = parseColor(color);
   if (parsed === undefined) return Promise.resolve(false);
-  return applyGroups(notebook, new Map(), { ...getColorMap(notebook), [group]: parsed });
+  const colors = getColorMap(notebook);
+  // Compare against the stored entry, not colorForGroup: picking an unstored group's hash color pins it.
+  if (colorIn(colors, group) === parsed || !listGroups(notebook).includes(group)) return Promise.resolve(true);
+  return applyGroups(notebook, new Map(), { ...colors, [group]: parsed });
 }
 
 // Distinct groups, first-appearance order, as they would be after applying `changes` (cell index -> new group).

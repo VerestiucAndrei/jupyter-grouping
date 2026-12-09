@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { PRESETS, colorName, shownColor } from './palette';
+import { PRESETS, colorName, onColor, shownColor } from './palette';
 import { cellsInGroup, colorForGroup, getCellGroup, setGroupColor, ungroupAll } from './notebookGroups';
 import { colorFlow, renameFlow, report } from './commands';
 import { openColorPicker, pickerCell } from './nativePicker';
@@ -50,7 +50,8 @@ export function groupCard(cell: vscode.NotebookCell): vscode.MarkdownString {
   // whole otherwise (later versions allow more), so no rounded corners.
   const swatches = PRESETS.map(p => {
     const mark = p.light === current ? '✓' : '&nbsp;&nbsp;';
-    const style = `color:#FFFFFF;background-color:${shownColor(p.light)};`;
+    const bg = shownColor(p.light);
+    const style = `color:${onColor(bg)};background-color:${bg};`;
     return `[<span style="${style}">&nbsp;&nbsp;${mark}&nbsp;&nbsp;</span>](${link(cell, { kind: 'color', color: p.light })} "${p.name}")`;
   }).join(' ');
   const actions = [

@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      dev-dependencies:
+        patterns: ['*']
+    ignore:
+      # Must stay at the engines.vscode minimum, or vsce refuses to package.
+      - dependency-name: '@types/vscode'
+      # Tracks the Node inside VS Code 1.90 (Node 20), not the latest Node.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']

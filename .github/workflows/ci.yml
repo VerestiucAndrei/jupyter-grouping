@@ -40,11 +40,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # Pinned: this step holds a credential that can publish the extension.
-      - run: npx @vscode/vsce@4.1.1 package
-      - run: npx @vscode/vsce@4.1.1 publish --oidc --packagePath *.vsix
+      # A Marketplace version can't be published twice, so fail before publishing if the tag
+      # doesn't match package.json or CHANGELOG.md has no section for it.
       - run: |
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
           awk -v v="${GITHUB_REF_NAME#v}" '/^## /{p=$2==v; next} p' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" *.vsix --notes-file notes.md --verify-tag
+          grep -q '[^[:space:]]' notes.md
+      # vsce is pinned because the publish step gets a credential that can publish the extension.
+      - run: npx @vscode/vsce@4.1.1 package
+      # --skip-duplicate lets a re-run get past this step when only the release step failed.
+      - run: npx @vscode/vsce@4.1.1 publish --oidc --packagePath *.vsix --skip-duplicate
+      - run: gh release create "$GITHUB_REF_NAME" *.vsix --notes-file notes.md --verify-tag
         env:
           GH_TOKEN: ${{ github.token }}

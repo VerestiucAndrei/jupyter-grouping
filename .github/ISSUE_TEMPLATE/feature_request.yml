@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest an idea for Jupyter Grouping
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem or workflow behind the idea.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: How it could work. VS Code limits what extensions can style in a notebook, see What gets colored in the README.

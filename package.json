@@ -2,12 +2,33 @@
   "name": "jupyter-grouping",
   "displayName": "Jupyter Grouping",
   "description": "Group Jupyter notebook cells and tint each group with its own color.",
-  "version": "0.0.1",
+  "publisher": "VerestiucAndrei",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/VerestiucAndrei/jupyter-grouping.git"
+  },
+  "bugs": {
+    "url": "https://github.com/VerestiucAndrei/jupyter-grouping/issues"
+  },
+  "homepage": "https://github.com/VerestiucAndrei/jupyter-grouping#readme",
+  "version": "0.1.0",
   "engines": {
     "vscode": "^1.90.0"
   },
   "categories": [
     "Notebooks"
+  ],
+  "keywords": [
+    "jupyter",
+    "notebook",
+    "ipynb",
+    "cells",
+    "groups",
+    "sections",
+    "colors",
+    "tags",
+    "organize"
   ],
   "activationEvents": [
     "onNotebook:jupyter-notebook"
@@ -86,6 +107,7 @@
     }
   },
   "scripts": {
+    "vscode:prepublish": "npm run compile",
     "compile": "tsc -p .",
     "watch": "tsc -watch -p .",
     "pretest": "npm run compile",

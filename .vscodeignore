@@ -1,10 +1,13 @@
 src/**
 samples/**
-docs/**
+images/**
+!images/icon.png
+.github/**
 .vscode/**
 .vscode-test/**
 .vscode-test.mjs
 .superpowers/**
+.gitignore
 tsconfig.json
 out/test/**
 **/*.map

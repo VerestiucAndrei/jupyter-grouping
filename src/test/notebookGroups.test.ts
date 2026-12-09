@@ -77,6 +77,29 @@ suite('notebookGroups', () => {
     assert.strictEqual(await setGroupColor(nb, 'a', 'red'), false);
     assert.strictEqual(nb.version, version);
   });
+  test('setGroupColor is a no-op for the already-stored color', async () => {
+    const { nb } = await openSample();
+    await assignGroup([nb.cellAt(0)], 'a');
+    await nb.save();
+    assert.strictEqual(nb.isDirty, false);
+    const version = nb.version;
+    assert.strictEqual(await setGroupColor(nb, 'a', '#2A78D6'), true);
+    assert.strictEqual(await setGroupColor(nb, 'a', '#2a78d6'), true);
+    assert.strictEqual(nb.version, version);
+    assert.strictEqual(nb.isDirty, false);
+  });
+  test('setGroupColor pins the hash color of an unstored group', async () => {
+    const { nb } = await openSample({}, [['group:ext'], undefined, undefined]);
+    assert.strictEqual(await setGroupColor(nb, 'ext', hashColor('ext')), true);
+    assert.deepStrictEqual(getColorMap(nb), { ext: hashColor('ext') });
+  });
+  test('setGroupColor is a no-op for an absent group', async () => {
+    const { nb } = await openSample();
+    const version = nb.version;
+    assert.strictEqual(await setGroupColor(nb, 'missing', '#12AB34'), true);
+    assert.strictEqual(nb.version, version);
+    assert.strictEqual(nb.isDirty, false);
+  });
   test('external group tag uses hash color', async () => {
     const { nb } = await openSample({}, [['group:external'], undefined, undefined]);
     assert.strictEqual(colorForCell(nb.cellAt(0)), hashColor('external'));

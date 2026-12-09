@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { shownColor } from './palette';
 import { NOTEBOOK_TYPE, affectsGroups, cellsInGroup, colorForGroup, colorForCell, getCellGroup, setGroupColor } from './notebookGroups';
+import { report } from './commands';
 
 // VS Code's own color picker, borrowed for a group: while it's open, a color provider reports the first
 // character of one cell as that group's color, so VS Code draws its swatch there and opens its picker.
@@ -71,7 +72,7 @@ const provider: vscode.DocumentColorProvider = {
     clearTimeout(timer);
     // The picker also asks when it opens, with the color already shown; writing that would dirty the notebook.
     if (cell && group !== undefined && hex !== shownColor(colorForGroup(cell.notebook, group))) {
-      timer = setTimeout(() => void setGroupColor(cell.notebook, group, hex), SETTLE_MS);
+      timer = setTimeout(async () => report(await setGroupColor(cell.notebook, group, hex)), SETTLE_MS);
     }
     const presentation = new vscode.ColorPresentation(`${group ?? ''} · ${hex}`);
     // Replacing the character with itself: the picker's edit must never change the code.

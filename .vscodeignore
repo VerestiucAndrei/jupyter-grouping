@@ -11,3 +11,5 @@ images/**
 tsconfig.json
 out/test/**
 **/*.map
+CONTRIBUTING.md
+SECURITY.md

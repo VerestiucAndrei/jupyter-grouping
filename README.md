@@ -6,6 +6,10 @@ Put Jupyter notebook cells into named groups and give each group its own color, 
 
 ![A notebook with three cell groups, load, clean and plot, each with its own color bar and name](images/groups.png)
 
+## Install
+
+Install [Jupyter Grouping](https://marketplace.visualstudio.com/items?itemName=VerestiucAndrei.jupyter-grouping) from the Visual Studio Marketplace, or run `ext install VerestiucAndrei.jupyter-grouping` in Quick Open (Ctrl+P). Requires VS Code 1.90 or later.
+
 ## What gets colored
 
 VS Code doesn't let extensions restyle the notebook itself, so coloring is limited to what its API allows:
@@ -73,11 +77,6 @@ Hover a group's `● name` label for its card: the 8 preset swatches (✓ on the
 
 The color picker opens on a code cell of the group (for **Custom…**, the one you hovered). While it's open, a small swatch sits in front of the cell's first character; the code itself is never changed. A color is applied once the picker stays still for a moment, and each applied color is one undo step. Moving the cursor or clicking elsewhere closes it. It needs a code cell with text in the group and `editor.colorDecorators` turned on; without them **More colors…** isn't offered and **Custom…** opens the preset list instead.
 
-## Development
+## Contributing
 
-```sh
-npm install
-npm test          # compiles, then runs the suite inside a downloaded VS Code
-```
-
-Press F5 in VS Code to launch an Extension Development Host, then open `samples/demo.ipynb`. Requires VS Code 1.90 or later.
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for building, testing and releasing.
